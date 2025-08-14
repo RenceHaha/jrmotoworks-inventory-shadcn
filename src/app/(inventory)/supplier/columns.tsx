@@ -1,6 +1,8 @@
 "use client"
-
-import { ColumnDef } from "@tanstack/react-table"
+import { useRef } from "react"
+import { useRouter } from "next/navigation"
+import { DialogWarning } from "@/components/custom/dialog-supplier-delete"
+import { ColumnDef, Row } from "@tanstack/react-table"
 import { MoreHorizontal } from "lucide-react"
 import { ArrowDownUp } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -21,10 +23,12 @@ export type Supplier = {
   supplier: string
   products: number
   location: string
-  email: string
-  contact: string
   lastTransaction: string
 }
+
+export type DialogWarningRef = {
+  triggerClick: () => void;
+};
 
 const button = ({title, onClick, className} : 
   {
@@ -33,17 +37,58 @@ const button = ({title, onClick, className} :
     className?: string;
   }) => {
   return (
-        <div className={`flex ${className ?? ''}`}>
+        <div className={`flex items-center ${className ?? ''}`}>
+          {title}
           <Button
             variant="ghost"
             onClick={onClick}
+            className="text-xs"
+            size='sm'
           >
-            {title}
             <ArrowDownUp className="max-w-[12px] max-h-[12px]"/>
           </Button>
         </div>
       )
 }
+
+const ActionsCell = ({ row }: { row: Row<Supplier> }) => {
+  const supplier = row.original;
+  const dialogRef = useRef<HTMLButtonElement>(null);
+  const router = useRouter()
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" className="h-8 w-8 p-0">
+            <span className="sr-only">Open menu</span>
+            <MoreHorizontal className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem>View</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => router.replace(`/supplier/edit-supplier?id=${supplier.id}`)}>Edit</DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              router.replace(`/supplier?delete-id=${supplier.id}`)
+              console.log(`to delete id: ${supplier.id}`)
+              dialogRef.current?.click();
+            }}
+          >
+            Remove
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DialogWarning apiUrl="/api/suppliers/remove-supplier" currentPath="/supplier" searchParam="delete-id">
+        <Button ref={dialogRef} className="hidden">
+          Remove
+        </Button>
+      </DialogWarning>
+    </>
+  );
+};
 
 export const columns: ColumnDef<Supplier>[] = [
   {
@@ -86,27 +131,7 @@ export const columns: ColumnDef<Supplier>[] = [
   },
   {
     accessorKey: "location",
-    header: ({ column }) => {
-      return button({title:'Location', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
-    },
-  },
-  {
-    accessorKey: "email",
-    header: ({ column }) => {
-      return button({title:'Email', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
-    },
-  },
-  {
-    accessorKey: "contact",
-    header: ({ column }) => {
-      return button({title:'Contact', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
-    },
+    header: "Location",
   },
   {
     accessorKey: "lastTransaction",
@@ -118,31 +143,6 @@ export const columns: ColumnDef<Supplier>[] = [
   },
   {
     id: "actions",
-    cell: ({ row }) => {
-      const supplier = row.original
- 
-      return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => navigator.clipboard.writeText(supplier.id.toString())}
-            >
-              Copy product ID
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>Add Stock</DropdownMenuItem>
-            <DropdownMenuItem>Edit</DropdownMenuItem>
-            <DropdownMenuItem>Remove</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )
-    },
+    cell: ({ row }) => <ActionsCell row={row} />,
   },
 ]

@@ -1,10 +1,10 @@
 "use client"
 
-import * as React from "react"
-import { Check, ChevronsUpDown } from "lucide-react"
+import { useState, useEffect } from "react";
+import { Check, ChevronsUpDown } from "lucide-react";
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -12,12 +12,13 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/ui/command"
+} from "@/components/ui/command";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@/components/ui/popover";
+
 
 type ComboboxItem = {
   value: string;
@@ -25,14 +26,40 @@ type ComboboxItem = {
 };
 
 type Props = {
-  data: ComboboxItem[];
+  apiEndpoint?: string;
+  data?: ComboboxItem[];
   fieldLabel: string;
   value: string;
   onChange: (value: string) => void;
 };
 
-export function CustomCombobox({ data, fieldLabel, value, onChange }: Props) {
-  const [open, setOpen] = React.useState(false);
+export function CustomCombobox({
+  apiEndpoint,
+  data: initialData,
+  fieldLabel,
+  value,
+  onChange,
+}: Props) {
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState<ComboboxItem[]>(initialData || []);
+
+  useEffect(() => {
+
+    if (apiEndpoint) {
+      const fetchData = async () => {
+        try {
+          const response = await fetch(apiEndpoint);
+          const result = await response.json();
+          setData(result);
+        } catch (error) {
+          console.error("Error fetching data for combobox:", error);
+        }
+      };
+      fetchData();
+    } else {
+      setData(initialData || []);
+    }
+  }, [apiEndpoint, initialData]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -44,18 +71,21 @@ export function CustomCombobox({ data, fieldLabel, value, onChange }: Props) {
           className="flex justify-between text-xs font-light"
         >
           {value
-            ? data.find((item) => item.value === value)?.label
+            ? data?.find((item) => item.value === value)?.label
             : `Select ${fieldLabel.toLowerCase()}`}
           <ChevronsUpDown className="opacity-50 ml-2 h-4 w-4 shrink-0" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
         <Command>
-          <CommandInput placeholder={`Search ${fieldLabel.toLowerCase()}...`} className="h-9 text-xs font-light" />
+          <CommandInput
+            placeholder={`Search ${fieldLabel.toLowerCase()}...`}
+            className="h-9 text-xs font-light"
+          />
           <CommandList className="font-light">
             <CommandEmpty>No {fieldLabel.toLowerCase()} found.</CommandEmpty>
             <CommandGroup>
-              {data.map((item) => (
+              {data?.map((item) => (
                 <CommandItem
                   className="text-xs"
                   key={item.value}

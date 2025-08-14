@@ -99,6 +99,7 @@ export function DataTable<TData, TValue>({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
+
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}

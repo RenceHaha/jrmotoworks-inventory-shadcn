@@ -1,7 +1,6 @@
 "use client"
 import * as React from "react"
-import { DataTablePagination } from '@/components/custom/tables/data-table-pagination'
-import { DataTableViewOptions } from "@/components/custom/tables/data-table-view-options"
+import { Product } from "./columns"
 import {
   ColumnDef,
   SortingState,
@@ -13,9 +12,9 @@ import {
   ColumnFiltersState,
   getFilteredRowModel,
   VisibilityState,
+  getExpandedRowModel,
+  ExpandedState,
 } from "@tanstack/react-table"
-
-import { Input } from "@/components/ui/input"
 
 import {
   Table,
@@ -25,16 +24,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { DashboardTablePagination } from "@/components/custom/tables/dashboard-table-pagination"
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
+interface DataTableProps {
+  columns: ColumnDef<Product>[]
+  data: Product[],
+  refetch: () => void
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable({
   columns,
   data,
-}: DataTableProps<TData, TValue>) {
+  refetch
+}: DataTableProps) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
@@ -43,10 +45,14 @@ export function DataTable<TData, TValue>({
     React.useState<VisibilityState>({})
 
   const [rowSelection, setRowSelection] = React.useState({})
+  const [expanded, setExpanded] = React.useState<ExpandedState>({})
 
   const table = useReactTable({
     data,
     columns,
+    meta: {
+      refetch: refetch
+    },
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
@@ -55,27 +61,20 @@ export function DataTable<TData, TValue>({
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
+    getExpandedRowModel: getExpandedRowModel(),
+    onExpandedChange: setExpanded,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
       rowSelection,
+      expanded,
     },
   })
+  
 
   return (
     <>
-      <div className="flex items-center py-4 w-full">
-        <Input
-          placeholder="Search product..."
-          value={(table.getColumn("product")?.getFilterValue() as string) ?? ""}
-          onChange={(event) =>
-            table.getColumn("product")?.setFilterValue(event.target.value)
-          }
-          className="max-w-sm text-xs"
-        />
-        <DataTableViewOptions table={table}/>
-      </div>
       <div className="rounded-md border mb-2">
         <Table className="text-xs">
           <TableHeader>
@@ -120,7 +119,7 @@ export function DataTable<TData, TValue>({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination table={table}/>
+      <DashboardTablePagination table={table}/>
       
     </>
   )

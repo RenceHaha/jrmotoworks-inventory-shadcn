@@ -7,11 +7,13 @@ import {
   Send,
   Settings2,
   LayoutDashboard,
-  Warehouse,
   Users2,
   House,
   ClipboardList,
   BookOpen,
+  History,
+  Package,
+  HistoryIcon,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -32,9 +34,14 @@ const data = {
   user: {
     name: "shadcn",
     email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
+    avatar: "/avatars/avatar1.jpg",
   },
   navMain: [
+    {
+      title: "Recent Activity",
+      url: "/recent-activity",
+      icon: History,
+    },
     {
       title: "Dashboard",
       url: "/dashboard",
@@ -42,34 +49,24 @@ const data = {
       isActive: true,
     },
     {
-      title: "Warehouse",
-      url: "/warehouse",
-      icon: Warehouse,
-      items: [
-        {
-          title: "New Product",
-          url: "/warehouse/new-product",
-        },
-        {
-          title: "History",
-          url: "/warehouse/history",
-        },
-      ],
+      title: "Products",
+      url: "/products",
+      icon: Package,
     },
     {
       title: "Suppliers",
       url: "/supplier",
       icon: Users2,
-      items: [
-        {
-          title: "New Supplier",
-          url: "/supplier/new-supplier"
-        },
-        {
-          title: "Transactions",
-          url: "/supplier/transaction"
-        }
-      ]
+    },
+    {
+      title: "History",
+      url: "/history",
+      icon: HistoryIcon,
+    },
+    {
+      title: "Reports",
+      url: "/reports",
+      icon: ClipboardList,
     },
     {
       title: "Settings",
