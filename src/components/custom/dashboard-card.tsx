@@ -1,30 +1,37 @@
 import React from 'react'
-import { Card } from '../ui/card'
-function formatCurrency(value : string) {
-  return `${parseFloat(value).toFixed(2)}`;
+import { Card } from '@/components/ui/card'
+import { Hexagon } from 'lucide-react'
+
+
+const ReportCard = ({title, icon, value, type} : {
+        title?: string,
+        value?: string,
+        icon?: React.ReactNode,
+        type?: 'success' | 'warning' | 'danger' | 'info'
+    }) => {
+
+    const colorClass =
+    type === 'success' ? 'bg-green-500' :
+    type === 'warning' ? 'bg-yellow-500' :
+    type === 'danger' ? 'bg-red-500' :
+    type === 'info' ? 'bg-blue-500' :
+    'bg-white border';
+
+    return (
+        <Card className={`px-5 py-4 flex gap-4 flex-row flex-1 bg-slate-800`}>
+            <div className='flex grow-0 items-center'>
+                <div>
+                    <div className={`p-2 rounded-lg ${colorClass}`}>
+                        {icon ?? <Hexagon size={16} className='text-white'/>}
+                    </div>
+                </div>
+            </div>
+            <div className='flex flex-col text-white align-center justify-center'>
+                <h2 className='text-md font-bold'>{value ?? '0'}</h2>
+                <p className='text-xs font-light'>{title ?? 'Title'}</p>
+            </div>
+        </Card>
+    )
 }
 
-type componentProp = {
-    icon: React.ReactNode;
-    title: string;
-    value: string;
-    iconBg?: string;
-}
-
-const DashboardCard = ({icon, title, value} : componentProp) => {
-  return (
-    <Card className='px-6 py-5 flex gap-4 flex-row'>
-      <div>
-        <div className='p-2.5 rounded-full bg-gray-100'>
-          {icon}
-        </div>
-      </div>
-      <div className='flex flex-col'>
-        <p className='text-xs font-medium '>{title}</p>
-        <h2 className='text-lg font-bold mt-2'><span className='text-muted-foreground'>₱ </span>{formatCurrency(value)}</h2>
-      </div>
-    </Card>
-  )
-}
-
-export default DashboardCard
+export default ReportCard

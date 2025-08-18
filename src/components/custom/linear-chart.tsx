@@ -14,18 +14,18 @@ import {
 export const description = "A linear area chart"
 
 const chartData = [
-  { month: "January", desktop: 30 },
-  { month: "February", desktop: 50 },
-  { month: "March", desktop: 40 },
-  { month: "April", desktop: 70 },
-  { month: "May", desktop: 50 },
-  { month: "June", desktop: 90 },
+  { month: "January", sales: 30 },
+  { month: "February", sales: 50 },
+  { month: "March", sales: 40 },
+  { month: "April", sales: 70 },
+  { month: "May", sales: 50 },
+  { month: "June", sales: 90 },
 ]
 
 const chartConfig = (customColor: string) =>
   ({
-    desktop: {
-      label: "Desktop",
+    sales: {
+      label: "Sales",
       color: customColor,
     },
   } satisfies ChartConfig)
@@ -75,7 +75,7 @@ export function ChartAreaLinear({className, graphColor} : {className?: string; g
               </linearGradient>
             </defs>
             <Area
-              dataKey="desktop"
+              dataKey="sales"
               type="linear"
               fill="url(#fillDesktop)"
               fillOpacity={0.4}

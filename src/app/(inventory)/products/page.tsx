@@ -1,3 +1,4 @@
+'use client'
 import React from 'react'
 import PageTitle from '@/components/compiled-components/page-title'
 import { CustomButton } from '@/components/custom/custom-button'
@@ -6,7 +7,6 @@ import TableWrapper from './table-wrapper'
 
 
 const WarehousePage = () => {
-
   return (
       <>
         <div className="flex gap-4 items-center justify-between w-full max-w-screen">

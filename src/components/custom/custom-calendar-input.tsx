@@ -6,7 +6,6 @@ import { format } from "date-fns"
 
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
-import { Label } from "@/components/ui/label"
 import {
   Popover,
   PopoverContent,
@@ -34,15 +33,13 @@ export function CustomCalendarInput() {
 
   return (
     <div className="flex gap-3">
-      <Label htmlFor="date" className="px-1">
-        Select period: 
-      </Label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
             id="date"
             className="w-fit justify-between font-normal"
+            size="sm"
           >
             <Calendar1 className="h-4 w-4" />
             {getFormattedDateRange()}

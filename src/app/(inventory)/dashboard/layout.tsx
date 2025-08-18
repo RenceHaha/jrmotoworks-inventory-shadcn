@@ -1,5 +1,6 @@
 import PageTitle from "@/components/compiled-components/page-title";
 import React from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export default function DashboardLayout({
   children,
@@ -28,10 +29,18 @@ export default function DashboardLayout({
                 {recentActivity}
             </div>
             <div className="col-span-2 row-start-3">
-                {lowStock}
-            </div>
-            <div className="col-span-2 row-start-4">
-                {outOfStock}
+                <Tabs className="w-full" defaultValue="lowStock">
+                  <TabsList>
+                    <TabsTrigger value="lowStock">Low Stock</TabsTrigger>
+                    <TabsTrigger value="outOfStock">Out Of Stock</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="lowStock">
+                    {lowStock}
+                  </TabsContent>
+                  <TabsContent value="outOfStock">
+                    {outOfStock}
+                  </TabsContent>
+                </Tabs>
             </div>
         </div>
     </>

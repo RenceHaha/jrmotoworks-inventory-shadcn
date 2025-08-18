@@ -1,10 +1,11 @@
-import React from "react"
+'use client'
+import React, { useEffect, useState } from "react"
 import { Vault} from "lucide-react"
 import { Card } from "@/components/ui/card"
 import CustomProgress from "@/components/custom/custom-progress";
 import CustomProgressLabels from "@/components/custom/custom-progress-labels";
 // import { CustomCalendarInput } from "@/components/custom/custom-calendar-input";
-import { createConnection } from "@/lib/db";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type InventoryData = {
   out_of_stock: number;
@@ -14,76 +15,50 @@ type InventoryData = {
   inventoryValue: number;
 }
 
-async function getData() {
-  try {
-    const connection = await createConnection();
-    const [rows] = await connection.query(`
-        SELECT
-            SUM(CASE WHEN cs.stock = 0 THEN 1 ELSE 0 END) AS out_of_stock,
-            SUM(CASE WHEN cs.stock BETWEEN 1 AND 10 THEN 1 ELSE 0 END) AS low_stock,
-            SUM(CASE WHEN cs.stock > 10 THEN 1 ELSE 0 END) AS in_stock,
-            (SELECT COUNT(*) FROM products WHERE is_active = 1) AS total_products
-        FROM current_stock cs;
-    `);
-    
-            const [rows2] = await connection.query(`
-                SELECT
-                    SUM(cs.stock * pv.selling_price) AS value
-                FROM current_stock cs
-                JOIN product_variants pv ON cs.variant_id = pv.id
-            `);
-            const inventoryValue = rows2[0];
-            return [{
-                out_of_stock: rows[0].out_of_stock,
-                low_stock: rows[0].low_stock,
-                in_stock: rows[0].in_stock,
-                total_products: rows[0].total_products,
-                inventoryValue: inventoryValue.value,
-            }]
-  } catch (error) {
-    console.error("Error fetching users:", error);
-    // In a real app, you'd want to handle this error more gracefully
-    return [];
-  }
-}
+export default function DashboardPage() {
 
-export default async function DashboardPage() {
+  const [data, setData] = useState<InventoryData | null>(null)
+  const [isLoading, setLoading] = useState(true)
+  useEffect(()=> {
+    async function getData(){
+      const res = await fetch('/api/dashboard')
+      const data = await res.json()
+      setData(data)
+      setLoading(false)
+    }
+    getData()
+  }, [])
 
-  const inventoryData = await getData() as InventoryData[];
-
-  const value = inventoryData[0].inventoryValue;
-  const nop = inventoryData[0].total_products;
-  const instock = inventoryData[0].in_stock;
-  const lowstock = inventoryData[0].low_stock;
-  const outofstock = inventoryData[0].out_of_stock;
 
   return (
     <div className="flex flex-col space-y-6">
-      <Card className="px-5 py-2 flex flex-row items-center flex-wrap">
-        <div className="border-r pr-5 w-fit">
-          <div className="flex gap-1.5 text-xs font-medium mt-2 items-center">
-            <Vault width={16} height={16} />
-            <p>Total Inventory Value</p>
+      {isLoading ? 
+        <Skeleton className='w-full min-h-[110px]'/> :
+        <Card className="px-5 py-2 flex flex-row items-center flex-wrap">
+          <div className="border-r pr-5 w-fit">
+            <div className="flex gap-1.5 text-xs font-medium mt-2 items-center">
+              <Vault width={16} height={16} />
+              <p>Total Inventory Value</p>
+            </div>
+            <h1 className="font-bold text-3xl mt-1"><span className="text-slate-400">₱</span>{data?.inventoryValue || 0}</h1>
           </div>
-          <h1 className="font-bold text-3xl mt-1"><span className="text-slate-400">₱</span>{value}</h1>
-        </div>
-        <div className="my-2 flex-1">
-          <div className='flex items-center gap-2'>
-              <span className='text-xl font-medium'>{nop}</span>
-              <p className='text-sm items-center font-light text-gray-700'>Products</p>
+          <div className="my-2 flex-1">
+            <div className='flex items-center gap-2'>
+                <span className='text-xl font-medium'>{data?.total_products || 0}</span>
+                <p className='text-sm items-center font-light text-gray-700'>Products</p>
+            </div>
+            <div className='w-full h-2 rounded-xl flex gap-1 mt-3'>
+              <CustomProgress nop={data?.total_products || 0} value={data?.in_stock || 0} label="In Stock" className="bg-green-400"/>
+              <CustomProgress nop={data?.total_products || 0} value={data?.low_stock || 0} label="Low Stock" className="bg-yellow-400"/>
+              <CustomProgress nop={data?.total_products || 0} value={data?.out_of_stock || 0} label="Out of Stock" className="bg-red-500"/>
+            </div>
+            <div className='flex gap-5 mt-2 text-xs flex-wrap'>
+              <CustomProgressLabels label="In Stock" value={data?.in_stock || 0} className="bg-green-400"/>
+              <CustomProgressLabels label="Low Stock" value={data?.low_stock || 0} className="bg-yellow-400"/>
+              <CustomProgressLabels label="Out of Stock" value={data?.out_of_stock || 0} className="bg-red-500"/>
+            </div>
           </div>
-          <div className='w-full h-2 rounded-xl flex gap-1 mt-3'>
-            <CustomProgress nop={nop} value={instock} label="In Stock" className="bg-green-400"/>
-            <CustomProgress nop={nop} value={lowstock} label="Low Stock" className="bg-yellow-400"/>
-            <CustomProgress nop={nop} value={outofstock} label="Out of Stock" className="bg-red-500"/>
-          </div>
-          <div className='flex gap-5 mt-2 text-xs flex-wrap'>
-            <CustomProgressLabels label="In Stock" value={instock} className="bg-green-400"/>
-            <CustomProgressLabels label="Low Stock" value={lowstock} className="bg-yellow-400"/>
-            <CustomProgressLabels label="Out of Stock" value={outofstock} className="bg-red-500"/>
-          </div>
-        </div>
-      </Card>
+        </Card>}
       
       {/* <CustomCalendarInput /> */}
     </div>

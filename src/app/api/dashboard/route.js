@@ -6,11 +6,21 @@ export async function GET() {
         const connection = await createConnection();
         const [rows] = await connection.query(`
             SELECT
-                SUM(CASE WHEN cs.stock = 0 THEN 1 ELSE 0 END) AS out_of_stock,
-                SUM(CASE WHEN cs.stock BETWEEN 1 AND 10 THEN 1 ELSE 0 END) AS low_stock,
-                SUM(CASE WHEN cs.stock > 10 THEN 1 ELSE 0 END) AS in_stock,
+                SUM(CASE WHEN cs_data.stock = 0 THEN 1 ELSE 0 END) AS out_of_stock,
+                SUM(CASE WHEN cs_data.stock BETWEEN 1 AND 10 THEN 1 ELSE 0 END) AS low_stock,
+                SUM(CASE WHEN cs_data.stock > 10 THEN 1 ELSE 0 END) AS in_stock,
                 (SELECT COUNT(*) FROM products WHERE is_active = 1) AS total_products
-            FROM current_stock cs;
+            FROM products p
+            JOIN product_variants pv ON pv.product_id = p.id
+            LEFT JOIN (
+                SELECT 
+                	variant_id,
+					SUM(stock) as stock
+                FROM current_stock cs
+                LEFT JOIN product_variants pv ON pv.id = cs.variant_id
+                LEFT JOIN products p ON  p.id = pv.product_id
+                GROUP BY product_id
+			) AS cs_data ON cs_data.variant_id = pv.id 
         `);
 
         const [rows2] = await connection.query(`

@@ -31,6 +31,10 @@ export type Product = {
   selling: number
   stock: number
   qtyPerBox: number
+  sold: number
+  purchases: number
+  sales: number
+  income: number
   subRows?: Product[]
 }
 
@@ -252,7 +256,7 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "value",
     header: ({ column }) => {
-      return button({title:'Value', className:'justify-end', onClick:()=>{
+      return button({title:'Value', onClick:()=>{
         column.toggleSorting(column.getIsSorted() === "asc")
       }})
     },
@@ -260,16 +264,16 @@ export const columns: ColumnDef<Product>[] = [
       const subRows = row.original.subRows;
       if (row.getCanExpand()) {
         const totalValue = subRows?.reduce((acc, r) => acc + Number(r.value), 0) ?? 0;
-        return <div className="text-right">{formatted(totalValue)}</div>
+        return <div>{formatted(totalValue)}</div>
       }
       const amount = parseFloat(row.getValue("value"))
-      return <div className="text-right">{formatted(amount)}</div>
+      return <div>{formatted(amount)}</div>
     },
   },
   {
     accessorKey: "unit",
     header: ({ column }) => {
-      return button({title:'Unit', className:'justify-end', onClick:()=>{
+      return button({title:'Unit', onClick:()=>{
         column.toggleSorting(column.getIsSorted() === "asc")
       }})
     },
@@ -280,18 +284,18 @@ export const columns: ColumnDef<Product>[] = [
           const values = subRows.map(r => r.unit as number);
           const min = Math.min(...values);
           const max = Math.max(...values);
-          return <div className="text-right">{min === max ? formatted(min) : `${formatted(min)} - ${formatted(max)}`}</div>
+          return <div>{min === max ? formatted(min) : `${formatted(min)} - ${formatted(max)}`}</div>
         }
-        return <div className="text-right">N/A</div>
+        return <div>N/A</div>
       }
       const amount = parseFloat(row.getValue("unit"))
-      return <div className="text-right">{formatted(amount)}</div>
+      return <div>{formatted(amount)}</div>
     },
   },
   {
     accessorKey: "selling",
     header: ({ column }) => {
-      return button({title:'Selling', className:'justify-end', onClick:()=>{
+      return button({title:'Selling', onClick:()=>{
         column.toggleSorting(column.getIsSorted() === "asc")
       }})
     },
@@ -302,18 +306,82 @@ export const columns: ColumnDef<Product>[] = [
           const values = subRows.map(r => r.selling as number);
           const min = Math.min(...values);
           const max = Math.max(...values);
-          return <div className="text-right">{min === max ? formatted(min) : `${formatted(min)} - ${formatted(max)}`}</div>
+          return <div>{min === max ? formatted(min) : `${formatted(min)} - ${formatted(max)}`}</div>
         }
-        return <div className="text-right">N/A</div>
+        return <div>N/A</div>
       }
       const amount = parseFloat(row.getValue("selling"))
-      return <div className="text-right">{formatted(amount)}</div>
+      return <div>{formatted(amount)}</div>
     },
+  },
+  {
+    accessorKey: "purchases",
+    header: ({ column }) => {
+      return button({title:'Purchases', onClick:()=>{
+        column.toggleSorting(column.getIsSorted() === "asc")
+      }})
+    },
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      if (row.depth === 0 && subRows && subRows.length > 0) {
+        const totalPurchases = subRows.reduce((acc, r) => acc + Number(r.purchases), 0);
+        return <div>{formatted(totalPurchases)}</div>
+      }
+      return (<div>{formatted(row.getValue("purchases"))}</div>)
+    }
+  },
+  {
+    accessorKey: "sales",
+    header: ({ column }) => {
+      return button({title:'Sales', onClick:()=>{
+        column.toggleSorting(column.getIsSorted() === "asc")
+      }})
+    },
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      if (row.depth === 0 && subRows && subRows.length > 0) {
+        const totalSales = subRows.reduce((acc, r) => acc + Number(r.sales), 0);
+        return <div>{formatted(totalSales)}</div>
+      }
+      return (<div>{formatted(row.getValue("sales"))}</div>)
+    }
+  },
+  {
+    accessorKey: "income",
+    header: ({ column }) => {
+      return button({title:'Income', onClick:()=>{
+        column.toggleSorting(column.getIsSorted() === "asc")
+      }})
+    },
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      if (row.depth === 0 && subRows && subRows.length > 0) {
+        const totalIncome = subRows.reduce((acc, r) => acc + Number(r.income), 0);
+        return <div>{formatted(totalIncome)}</div>
+      }
+      return (<div>{formatted(row.getValue("income"))}</div>)
+    }
+  },
+  {
+    accessorKey: "sold",
+    header: ({ column }) => {
+      return button({title:'Sold', onClick:()=>{
+        column.toggleSorting(column.getIsSorted() === "asc")
+      }})
+    },
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      if (row.depth === 0 && subRows && subRows.length > 0) {
+        const totalSold = subRows.reduce((acc, r) => acc + Number(r.sold), 0);
+        return <div>{totalSold}</div>
+      }
+      return (<div>{row.getValue("sold")}</div>)
+    }
   },
   {
     accessorKey: "stock",
     header: ({ column }) => {
-      return button({title:'Stock',className:'justify-end', onClick:()=>{
+      return button({title:'Stock', onClick:()=>{
         column.toggleSorting(column.getIsSorted() === "asc")
       }})
     },
@@ -321,9 +389,9 @@ export const columns: ColumnDef<Product>[] = [
       const subRows = row.original.subRows;
       if (row.depth === 0 && subRows && subRows.length > 0) {
         const totalStock = subRows.reduce((acc, r) => acc + Number(r.stock), 0);
-        return <div className="text-right">{totalStock}</div>
+        return <div>{totalStock}</div>
       }
-      return (<div className="text-right">{row.getValue("stock")}</div>)
+      return (<div>{row.getValue("stock")}</div>)
     }
   },
   {

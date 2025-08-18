@@ -217,7 +217,7 @@ const NewStock = () => {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 grid grid-cols-3 space-x-6">
         <div className='col-span-3 flex items-center justify-between w-full'>
-          <PageTitle>New Product</PageTitle>
+          <PageTitle>Add Stock</PageTitle>
           <div className='flex gap-2'>
             <CustomButton className='text-xs' href='/products' variant='outline'>
               <SaveOff />

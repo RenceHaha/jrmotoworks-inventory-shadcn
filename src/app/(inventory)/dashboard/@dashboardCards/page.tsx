@@ -4,11 +4,12 @@ import { Banknote, HandCoins, ShoppingCartIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import DashboardCard from '@/components/custom/dashboard-card';
+import { formatted } from '@/lib/utils';
 
 interface DashboardData {
-  total_sales : string
-  total_income : string
-  total_purchases : string
+  total_sales : number
+  total_income : number
+  total_purchases : number
 }
 
 const DashboardCards = () => {
@@ -26,30 +27,30 @@ const DashboardCards = () => {
   }, [])
 
   if(!data) return (
-    <div className='flex gap-4 flex-wrap'>
-      <Skeleton className='h-[100px] w-[200px] rounded-xl' />
-      <Skeleton className='h-[100px] w-[200px] rounded-xl' />
-      <Skeleton className='h-[100px] w-[200px] rounded-xl' />
+    <div className='flex gap-4 flex-wrap w-full'>
+      <Skeleton className='h-[80px] flex flex-grow-1 rounded-xl'></Skeleton>
+      <Skeleton className='h-[80px] flex flex-grow-1 rounded-xl' />
+      <Skeleton className='h-[80px] flex flex-grow-1 rounded-xl' />
     </div>
   )
 
   return (
-    <div className='flex gap-4 flex-wrap'>
+    <div className='flex w-full gap-4 flex-wrap'>
       <DashboardCard
-        icon={<HandCoins />} 
+        type="success"
+        icon={<HandCoins size={16} className='text-white'/>} 
         title="Total Income"
-        value={data?.total_income || '0'}
-        iconBg="bg-green-50"/>
+        value={formatted(data?.total_income || 0)}/>
       <DashboardCard
-        icon={<Banknote />} 
+        type="warning"
+        icon={<Banknote size={16} className='text-white' />} 
         title="Total Sales"
-        value={data?.total_sales || '0'}
-        iconBg="bg-green-50"/>
+        value={formatted(data?.total_sales || 0)}/>
       <DashboardCard
-        icon={<ShoppingCartIcon />} 
+        type="info"
+        icon={<ShoppingCartIcon size={16} className='text-white' />} 
         title="Total Purchases"
-        value={data?.total_purchases || '0'}
-        iconBg="bg-green-50"/>
+        value={formatted(data?.total_purchases || 0)}/>
     </div>
   )
 }

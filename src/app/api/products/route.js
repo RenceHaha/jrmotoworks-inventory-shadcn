@@ -6,28 +6,29 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const connection = await createConnection();
+    //old
     // const [rows] = await connection.query(`
-    //     SELECT 
-    //     p.product_id as id,
-    //     p.name as product,
-    //     IFNULL(p.qtyPerBox, 0) as qtyPerBox,
-    //     IFNULL(p.model, 'N/A') as model,
-    //     p.category,
-    //     IFNULL(b.name, 'N/A') as brand,
-    //     IFNULL(s.name, 'N/A') as supplier,
-    //     COALESCE(stl.selling, p.selling) AS selling,
-    //     COALESCE(stl.unit, p.unit) AS unit,
-    //     SUM(IFNULL(stl.stock, 0) - IFNULL(sale.sold, 0) - IFNULL(sr.removed, 0)) AS stock,
-    //     SUM(IFNULL(sale.sold, 0)) AS qty_sold,
-    //     SUM((IFNULL(stl.selling, 0) * (IFNULL(stl.stock, 0)) - (IFNULL(stl.selling, 0) * (IFNULL(sale.sold, 0) )))) AS value
-    //     FROM products p
-    //     LEFT JOIN brands b ON b.brand_id = p.brand_id
-    //     LEFT JOIN stocks_log stl ON stl.product_id = p.product_id
-    //     LEFT JOIN suppliers s ON s.supplier_id = stl.supplier_id
-    //     LEFT JOIN sales_log sale ON sale.stock_id = stl.stock_id
-    //     LEFT JOIN stocks_removal sr ON stl.stock_id = sr.stock_id
-    //     GROUP BY p.product_id, selling, unit, p.name
-    //     `);
+    // SELECT
+    //   p.id AS product_id,
+    //   p.name AS product,
+    //   p.model,
+    //   p.category,
+    //   b.name AS brand,
+    //   p.qty_per_box AS qtyPerBox,
+    //   pv.id AS variant_id,
+    //   s.name AS supplier,
+    //   pv.unit_price AS unit,
+    //   pv.selling_price AS selling,
+    //   cs.stock,
+    //   (pv.selling_price * cs.stock) AS value
+    // FROM products p
+    // LEFT JOIN product_variants pv ON p.id = pv.product_id
+    // LEFT JOIN brands b ON p.brand_id = b.id
+    // LEFT JOIN suppliers s ON pv.supplier_id = s.id
+    // LEFT JOIN current_stock cs ON pv.id = cs.variant_id
+    // WHERE pv.is_active <> 0 and p.is_active <> 0
+    // `);
+
     const [rows] = await connection.query(`
     SELECT
       p.id AS product_id,
@@ -35,18 +36,46 @@ export async function GET() {
       p.model,
       p.category,
       b.name AS brand,
+      p.other_terms,
       p.qty_per_box AS qtyPerBox,
       pv.id AS variant_id,
       s.name AS supplier,
       pv.unit_price AS unit,
       pv.selling_price AS selling,
       cs.stock,
-      (pv.selling_price * cs.stock) AS value
+      sl_data.sold,
+      (pv.selling_price * cs.stock) AS value,
+      sl_data.sales,
+      CASE WHEN p.qty_per_box THEN stl_data.purchases / p.qty_per_box ELSE stl_data.purchases END as purchases,
+      -- income = revenue - cost of goods sold
+      (CASE WHEN p.qty_per_box THEN sl_data.sales - sl_data.cogs / p.qty_per_box ELSE sl_data.sales - sl_data.cogs END) as income
     FROM products p
     LEFT JOIN product_variants pv ON p.id = pv.product_id
     LEFT JOIN brands b ON p.brand_id = b.id
     LEFT JOIN suppliers s ON pv.supplier_id = s.id
     LEFT JOIN current_stock cs ON pv.id = cs.variant_id
+
+    -- Aggregated sales data
+    LEFT JOIN (
+      SELECT
+        variant_id,
+        SUM(sold_qty) AS sold,
+        SUM(sold_qty * sl.selling_price) AS sales,
+        SUM(sold_qty * pv.unit_price) AS cogs -- Cost of goods sold
+      FROM sales_log sl
+      JOIN product_variants pv ON sl.variant_id = pv.id
+      GROUP BY variant_id
+    ) sl_data ON pv.id = sl_data.variant_id
+
+    -- Aggregated purchase data
+    LEFT JOIN (
+      SELECT
+        variant_id,
+        SUM(quantity * pv.unit_price) AS purchases
+      FROM stock_log sl
+      JOIN product_variants pv ON pv.id = sl.variant_id
+      GROUP BY variant_id
+    ) stl_data ON pv.id = stl_data.variant_id
     WHERE pv.is_active <> 0 and p.is_active <> 0
     `);
 
@@ -71,6 +100,10 @@ export async function GET() {
         let selling = row.selling || 0;
         let unit = row.unit || 0;
         let value = row.value || 0;
+        let sales = row.sales || 0;
+        let purchases = row.purchases || 0;
+        let income = row.income || 0;
+        let sold = row.sold || 0;
 
         product.subRows.push({
           id: row.variant_id,
@@ -79,7 +112,11 @@ export async function GET() {
           unit: unit,
           selling: selling,
           stock: stock,
+          sold: sold,
           value: value,
+          sales: sales,
+          purchases: purchases,
+          income: income
         });
       }
     });

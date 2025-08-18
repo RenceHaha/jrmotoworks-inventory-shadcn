@@ -13,16 +13,35 @@ export async function GET() {
 
             -- Total purchases cost
             (SELECT 
-                COALESCE(SUM(pv.unit_price * stl.quantity), 0)
+                COALESCE(SUM(CASE WHEN p.qty_per_box THEN pv.unit_price / p.qty_per_box ELSE pv.unit_price END * stl.quantity), 0)
             FROM stock_log stl
-            JOIN product_variants pv ON stl.variant_id = pv.id) AS total_purchases,
+            JOIN product_variants pv ON stl.variant_id = pv.id
+            JOIN products p ON p.id = pv.product_id) AS total_purchases,
 
-            -- Total income (profit)
+            -- Total COGS (Cost of Goods Sold)
             (SELECT
-                COALESCE(SUM(sl.sold_qty * (sl.selling_price - pv.unit_price)), 0)
+                COALESCE(SUM(sl.sold_qty * 
+                    CASE 
+                        WHEN p.qty_per_box IS NOT NULL THEN pv.unit_price / p.qty_per_box 
+                        ELSE pv.unit_price 
+                    END
+                ), 0)
             FROM sales_log sl
-            JOIN product_variants pv ON sl.variant_id = pv.id) AS total_income;
+            JOIN product_variants pv ON sl.variant_id = pv.id
+            JOIN products p ON pv.product_id = p.id) AS total_cogs,
 
+            -- Total Income (Profit = Revenue - COGS)
+            (SELECT
+                COALESCE(SUM(sl.sold_qty * (
+                    sl.selling_price - 
+                    CASE 
+                        WHEN p.qty_per_box IS NOT NULL THEN pv.unit_price / p.qty_per_box 
+                        ELSE pv.unit_price 
+                    END
+                )), 0)
+            FROM sales_log sl
+            JOIN product_variants pv ON sl.variant_id = pv.id
+            JOIN products p ON pv.product_id = p.id) AS total_income
         `);
 
         return NextResponse.json({
