@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 export async function POST(req) {
   const body = await req.json();
   const {
-    id
+    supplierId
   } = body;
 
   let connection;
@@ -12,12 +12,12 @@ export async function POST(req) {
     connection = await createConnection();
     await connection.beginTransaction();
 
-    if (!id) {
-      return NextResponse.json({ error: "Supplier id is required" }, { status: 400 });
+    if (!supplierId) {
+      return NextResponse.json({ error: "supplierId is required" }, { status: 400 });
     }
 
     await connection.query(
-      "DELETE FROM suppliers WHERE id = ?", [id]
+      "DELETE FROM suppliers WHERE id = ?", [supplierId]
     );
 
     await connection.commit();

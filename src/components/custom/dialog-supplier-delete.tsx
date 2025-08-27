@@ -1,5 +1,4 @@
 'use client'
-import { useSearchParams, useRouter } from "next/navigation"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,15 +14,11 @@ import React from "react"
 
 type props = {
     children?: React.ReactNode
-    apiUrl: string
-    currentPath: string
-    searchParam: string
+    onSubmit?: () => void
 }
 
-export function DialogWarning({children, apiUrl, currentPath, searchParam} : props) {
+export function RemoveSupplierDialog({ children, onSubmit } : props) {
 
-    const searchParams = useSearchParams()
-    const router = useRouter()
 
     return (
         <AlertDialog>
@@ -39,25 +34,8 @@ export function DialogWarning({children, apiUrl, currentPath, searchParam} : pro
             </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => {router.replace(currentPath)}}>Cancel</AlertDialogCancel>
-                <AlertDialogAction 
-                    onClick={() => {
-                        async function deleteData(){
-                            const id = searchParams.get(searchParam)
-                            const res = await fetch(apiUrl,{
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type' : 'application/json'
-                                },
-                                body: JSON.stringify({id : id})
-                            })
-                            const data = await res.json()
-                            console.log(data.message)
-                        }
-                        deleteData()
-                        router.replace(currentPath)
-                    }}>Continue
-                </AlertDialogAction>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onSubmit={onSubmit}>Continue</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
         </AlertDialog>

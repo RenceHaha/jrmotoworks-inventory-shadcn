@@ -49,7 +49,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm, FieldErrors } from "react-hook-form"
+import { useForm } from "react-hook-form"
 import LabelRequired from '@/components/custom/label-star'
 
 // This type is used to define the shape of our data.
@@ -191,25 +191,11 @@ const VariantActionCell = ({ row, parent, table }: { row: Row<Product>, parent: 
           <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
             <DrawerItem row={row} parentRow={parent} refetch={refetch} label="Add Stock" formType="add-stock"/>
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+            <DrawerItem row={row} parentRow={parent} refetch={refetch} label="Edit Variant" formType="edit-variant"/>
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={(e) => e.preventDefault()} variant="destructive">
-            <DrawerItem row={row} parentRow={parent} refetch={refetch} label="Remove" itemType="destructive" formType="remove-variant"/>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              // window.location.href = `/products/add-stock?id=${products.id}`;
-              router.replace(`/products?id=${products.id}`)
-              dialogStockRef.current?.click();
-              // router.replace(`/products/add-stock?productName=${products.product}&supplier=${products.supplier}&unitPrice=${products.unit}&sellingPrice=${products.selling}`)
-            }}
-          >
-            Remove Stock
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              router.replace(`/products/edit-variant?id=${products.id}`)
-            }}
-          >
-              Edit
+            <DrawerItem row={row} parentRow={parent} refetch={refetch} label="Remove Stock" itemType="destructive" formType="remove-stock"/>
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -401,8 +387,8 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
   parentRow: Row<Product>, 
   label: string,
   itemType?: "destructive" | "default"
-  formType : "add-stock" | "remove-variant" ,
-  refetch : ()=> void 
+  formType : "add-stock" | "remove-stock" | "edit-variant" | "remove",
+  refetch : ()=> void
 },
 ) {
   const isMobile = useIsMobile()
@@ -472,13 +458,18 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
       .coerce
       .number()
       .optional(),
+    removeQuantity: z
+      .coerce
+      .number()
+      .max(item.stock, { message: "Stocks to remove cannot be more than the actual stock"})
+      .optional()
   })
 
   const form = useForm<z.infer<typeof FormSchema>>({
       resolver: zodResolver(FormSchema),
       defaultValues: {
         productName: item.product,
-        model: parentItem.model,
+        model: parentItem.model?? '',
         category: parentItem.category,
         brand: parentItem.brand,
         supplier: item.supplier,
@@ -491,6 +482,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
         isNewSellingPrice: false,
         isNewSupplier: false,
         totalQuantity: 0,
+        removeQuantity: 0,
       },
     })
 
@@ -507,51 +499,61 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
       return () => subscription.unsubscribe();
     }, [form]);
 
-    const onError = (errors: FieldErrors<z.infer<typeof FormSchema>>) => {
-      console.error("Form Errors:", errors);
-      toast.error("Please check the form for errors.");
-    };
-
    async function onSubmit() {
       try {
         const formValues = form.getValues();
-        let payload = {
-          ...formValues,
-          variantId: item.id,
-          unitPrice: Number(formValues.unitPrice),
-          sellingPrice: Number(formValues.sellingPrice),
-          quantityPerBox: Number(formValues.quantityPerBox),
-          boxQuantity: Number(formValues.boxQuantity) || 0,
-          partialQuantity: Number(formValues.partialQuantity) || 0,
-        };
-        if(Number(form.getValues().unitPrice) !== Number(item.unit)){
-          payload = {
-            ...payload,
-            isNewUnitPrice: true
-          }
+        let payload;
+        let apiEndpoint;
+        let successMessage;
+
+        switch (formType) {
+          case 'add-stock':
+            apiEndpoint = '/api/products/add-stock';
+            successMessage = 'Stock added successfully!';
+            payload = {
+              ...formValues,
+              variantId: item.id,
+              unitPrice: Number(formValues.unitPrice),
+              sellingPrice: Number(formValues.sellingPrice),
+              quantityPerBox: Number(formValues.quantityPerBox),
+              boxQuantity: Number(formValues.boxQuantity) || 0,
+              partialQuantity: Number(formValues.partialQuantity) || 0,
+              isNewUnitPrice: Number(formValues.unitPrice) !== Number(item.unit),
+              isNewSellingPrice: Number(formValues.sellingPrice) !== Number(item.selling),
+              isNewSupplier: formValues.supplier !== item.supplier,
+            };
+            break;
+          case 'edit-variant':
+            apiEndpoint = '/api/products/edit-variant';
+            successMessage = 'Variant updated successfully!';
+            payload = {
+              id: item.id,
+              unitPrice: Number(formValues.unitPrice),
+              sellingPrice: Number(formValues.sellingPrice),
+              supplier: formValues.supplier,
+            };
+            break;
+          case 'remove-stock':
+            apiEndpoint = '/api/products/remove-stock';
+            successMessage = 'Stock removed successfully!';
+            payload = {
+              variantId: item.id,
+              quantity: formValues.removeQuantity,
+            };
+            break;
+          default:
+            toast.error('Invalid form type.');
+            return;
         }
-        if(Number(form.getValues().sellingPrice) !== Number(item.selling)){
-          payload = {
-            ...payload,
-            isNewSellingPrice: true
-          }
-        }
-        if(form.getValues().supplier !== item.supplier){
-          payload = {
-            ...payload,
-            isNewSupplier: true
-          }
-        }
-        console.log(payload)
-        
-        const response = await fetch('/api/products/add-stock', {
-          method: 'POST',
+
+        const response = await fetch(apiEndpoint, {
+          method: 'POST', 
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify(payload),
         });
-            
+
         if (!response.ok) {
           const errorText = await response.text();
           try {
@@ -561,19 +563,18 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
             throw new Error(errorText || 'An unknown error occurred');
           }
         }
-        console.log('Response: ', response.json());
-        toast.success("Product saved successfully!");
+
+        toast.success(successMessage);
         closeButton.current?.click();
         refetch();
       } catch (error) {
         if (error instanceof Error) {
-          console.error("Error saving product:", error.message);
+          console.error("Error submitting form:", error.message);
           toast.error(error.message);
         } else {
           console.error("An unexpected error occurred:", error);
           toast.error("An unexpected error occurred.");
         }
-        return;
       }
     }
 
@@ -584,7 +585,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
         <p>{label}</p>
       </DrawerTrigger>
       <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit, onError)} className="flex flex-col gap-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
         <DrawerContent>
           <DrawerHeader className="gap-1">
             <DrawerTitle className={`${itemType && itemType == 'destructive' ? 'text-destructive' : ''}`}>{label}</DrawerTitle>
@@ -608,7 +609,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                               <Input
                                   placeholder="Name of the product"
                                   className='font-light text-xs'
-                                  readOnly={true}
+                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
                                   {...field}
                               />
                             </FormControl>
@@ -638,7 +639,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                               <Input
                                   placeholder="Category (Oil/Part)"
                                   className='font-light text-xs bg-secondary'
-                                  readOnly={true}
+                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
                                   {...field}
                               />
                             </FormControl>
@@ -658,7 +659,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                               <Input
                                   placeholder="Name of the brand"
                                   className='font-light text-xs bg-secondary'
-                                  readOnly={true}
+                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
                                   {...field}
                               />
                             </FormControl>
@@ -678,7 +679,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                               <Input
                                   placeholder="Name of the motorcycle model"
                                   className='font-light text-xs bg-secondary'
-                                  readOnly={true}
+                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
                                   {...field}
                               />
                             </FormControl>
@@ -698,7 +699,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                               <Input
                                   placeholder="Amount of items per box"
                                   className='font-light text-xs bg-secondary'
-                                  readOnly={true}
+                                  readOnly={formType == 'add-stock' ? true : false}
                                   {...field}
                               />
                             </FormControl>
@@ -725,6 +726,7 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                               fieldLabel="supplier"
                               value={field.value}
                               onChange={field.onChange}
+                              disable={formType !== 'add-stock' && formType !== 'edit-variant'}
                             />
                         </FormControl>
                         <FormMessage className='text-xs font-light' />
@@ -744,7 +746,8 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                           <FormControl>
                             <CustomInputCurrency
                               placeholder="0.00"
-                              className='font-light text-xs'
+                              className={`font-light text-xs ${formType === 'remove-stock' || formType === 'remove' ? 'bg-secondary' : ''}`}
+                              readOnly={formType !== 'add-stock' && formType !== 'edit-variant'}
                               {...field}
                             />
                           </FormControl>
@@ -763,7 +766,8 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                           <FormControl>
                             <CustomInputCurrency
                               placeholder="0.00"
-                              className='font-light text-xs'
+                              className={`font-light text-xs ${formType === 'remove-stock' || formType === 'remove' ? 'bg-secondary' : ''}`}
+                              readOnly={formType !== 'add-stock' && formType !== 'edit-variant'}
                               {...field}
                             />
                           </FormControl>
@@ -772,61 +776,87 @@ function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: {
                       )}
                     />
                 </div>
-                <div className="flex flex-col gap-3">
-                  <FormField
-                    control={form.control}
-                    name="boxQuantity"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className='text-xs' htmlFor="boxQuantity">No. of Box</FormLabel>
-                        <FormControl>
-                          <Input
-                                placeholder="0"
-                                type='number'
-                                className='font-light text-xs'
-                                {...field}
-                              />
-                        </FormControl>
-                        <FormMessage className='text-xs font-light' />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="flex flex-col gap-3">
-                  <FormField
-                  control={form.control}
-                  name="partialQuantity"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className='text-xs' htmlFor="partialQuantity">Partial Qty</FormLabel>
-                      <FormControl>
-                        <Input
-                              placeholder="0"
-                              type='number'
-                              className='font-light text-xs'
-                              {...field}
-                            />
-                      </FormControl>
-                      <FormMessage className='text-xs font-light' />
-                    </FormItem>
-                  )}
-                />
-                </div>
-                <div className="flex flex-col gap-3">
-                  <Label className="text-xs" htmlFor="totalQuantity">Total Quantity</Label>
-                  <FormField
-                    control={form.control}
-                    name="totalQuantity"
-                    render={({ field }) => (
-                      <Input {...field} className="text-xs font-light" id="totalQuantity" type='number' placeholder="0" readOnly={true}/>
-                    )}
-                  />
-                </div>
+                {formType === 'add-stock' && (
+                  <>
+                    <div className="flex flex-col gap-3">
+                      <FormField
+                        control={form.control}
+                        name="boxQuantity"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className='text-xs' htmlFor="boxQuantity">No. of Box</FormLabel>
+                            <FormControl>
+                              <Input
+                                    placeholder="0"
+                                    type='number'
+                                    className='font-light text-xs'
+                                    {...field}
+                                  />
+                            </FormControl>
+                            <FormMessage className='text-xs font-light' />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      <FormField
+                      control={form.control}
+                      name="partialQuantity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-xs' htmlFor="partialQuantity">Partial Qty</FormLabel>
+                          <FormControl>
+                            <Input
+                                  placeholder="0"
+                                  type='number'
+                                  className='font-light text-xs'
+                                  {...field}
+                                />
+                          </FormControl>
+                          <FormMessage className='text-xs font-light' />
+                        </FormItem>
+                      )}
+                    />
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      <Label className="text-xs" htmlFor="totalQuantity">Total Quantity</Label>
+                      <FormField
+                        control={form.control}
+                        name="totalQuantity"
+                        render={({ field }) => (
+                          <Input {...field} className="text-xs font-light" id="totalQuantity" type='number' placeholder="0" readOnly={true}/>
+                        )}
+                      />
+                    </div>
+                  </>
+                )}
+                {formType === 'remove-stock' && (
+                  <div className="flex flex-col gap-3">
+                    <FormField
+                      control={form.control}
+                      name="removeQuantity"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-xs' htmlFor="removeQuantity">Quantity to Remove</FormLabel>
+                          <FormControl>
+                            <Input
+                                  placeholder="0"
+                                  type='number'
+                                  className='font-light text-xs'
+                                  {...field}
+                                />
+                          </FormControl>
+                          <FormMessage className='text-xs font-light' />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
               </div>
           </div>
           <DrawerFooter>
-            <Button variant={itemType ?? 'default'} type="submit" onClick={() => form.handleSubmit(onSubmit, onError)()}>
-              {formType == "add-stock" ? 'Save' : 'Remove'}
+            <Button variant={itemType ?? 'default'} type="submit" onClick={() => form.handleSubmit(onSubmit)()}>
+              {formType === 'add-stock' || formType === 'edit-variant' ? 'Save' : 'Remove'}
             </Button>
             <DrawerClose asChild ref={closeButton}>
               <Button variant="outline" type="reset">Discard</Button>

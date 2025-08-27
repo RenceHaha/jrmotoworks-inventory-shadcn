@@ -31,6 +31,7 @@ type Props = {
   fieldLabel: string;
   value: string;
   onChange: (value: string) => void;
+  disable?: boolean
 };
 
 export function CustomCombobox({
@@ -38,6 +39,7 @@ export function CustomCombobox({
   data: initialData,
   fieldLabel,
   value,
+  disable,
   onChange,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -63,7 +65,7 @@ export function CustomCombobox({
 
   return (
     <Popover open={open} onOpenChange={setOpen} modal={true}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild disabled={disable ?? false}>
         <Button
           variant="outline"
           role="combobox"

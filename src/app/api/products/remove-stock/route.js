@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 export async function POST(req) {
   const body = await req.json();
   const {
-    id,
+    variantId,
     quantity
   } = body;
 
@@ -13,7 +13,7 @@ export async function POST(req) {
     connection = await createConnection();
     await connection.beginTransaction();
 
-    if (!id) {
+    if (!variantId) {
       return NextResponse.json({ error: "Variant id is required" }, { status: 400 });
     }
     
@@ -27,13 +27,13 @@ export async function POST(req) {
       LEFT JOIN product_variants pv ON cs.variant_id = pv.id 
       LEFT JOIN products p ON pv.product_id = p.id
       WHERE cs.variant_id = ?`,
-      [id]
+      [variantId]
     )
 
     if(currentStock[0].stock >= quantity){
       await connection.query(
         `INSERT INTO remove_log (variant_id, removed_qty) VALUES (?,?)`,
-        [id, quantity]
+        [variantId, quantity]
       )
     } else {
       return NextResponse.json({ message: "You can't remove a number of stock greater than the stock level" }, { status: 500 })

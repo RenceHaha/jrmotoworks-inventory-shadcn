@@ -1,7 +1,4 @@
 "use client"
-import { useRef } from "react"
-import { useRouter } from "next/navigation"
-import { DialogWarning } from "@/components/custom/dialog-supplier-delete"
 import { ColumnDef, Row } from "@tanstack/react-table"
 import { MoreHorizontal } from "lucide-react"
 import { ArrowDownUp } from "lucide-react"
@@ -11,10 +8,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { DrawerTrigger } from "@/components/ui/drawer"
 
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
@@ -53,8 +49,6 @@ const button = ({title, onClick, className} :
 
 const ActionsCell = ({ row }: { row: Row<Supplier> }) => {
   const supplier = row.original;
-  const dialogRef = useRef<HTMLButtonElement>(null);
-  const router = useRouter()
 
   return (
     <>
@@ -66,26 +60,27 @@ const ActionsCell = ({ row }: { row: Row<Supplier> }) => {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuSeparator />
           <DropdownMenuItem>View</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => router.replace(`/supplier/edit-supplier?id=${supplier.id}`)}>Edit</DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              router.replace(`/supplier?delete-id=${supplier.id}`)
-              console.log(`to delete id: ${supplier.id}`)
-              dialogRef.current?.click();
-            }}
-          >
-            Remove
-          </DropdownMenuItem>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full" 
+              onClick={()=> {
+                  localStorage.setItem("mode", "Edit")
+                  localStorage.setItem("supplierID", String(supplier.id))
+                }}>
+              Edit
+            </DropdownMenuItem>
+          </DrawerTrigger>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full" 
+              onClick={()=> {
+                  localStorage.setItem("mode", "Remove")
+                  localStorage.setItem("supplierID", String(supplier.id))
+                }}>
+              Remove
+            </DropdownMenuItem>
+          </DrawerTrigger>
         </DropdownMenuContent>
       </DropdownMenu>
-      <DialogWarning apiUrl="/api/suppliers/remove-supplier" currentPath="/supplier" searchParam="delete-id">
-        <Button ref={dialogRef} className="hidden">
-          Remove
-        </Button>
-      </DialogWarning>
     </>
   );
 };
