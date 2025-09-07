@@ -1,0 +1,64 @@
+import { createConnection } from "@/lib/db";
+import { NextResponse } from "next/server";
+
+export async function POST(req){
+const body = await req.json();
+  const {
+    id,
+    supplier,
+    unitPrice,
+    sellingPrice
+  } = body;
+
+  let connection;
+  try {
+    connection = await createConnection();
+    await connection.beginTransaction();
+
+    if (!id) {
+      return NextResponse.json({ error: "id is required" }, { status: 500 });
+    }
+
+    const [product] = await connection.query(
+      'SELECT name as productName FROM products WHERE id = ?',
+      [id]
+    )
+
+    const [variant] = await connection.query(
+      'INSERT INTO product_variants(product_id, selling_price, unit_price) VALUES (?, ?, ?)',
+      [id, sellingPrice, unitPrice]
+    );
+
+    let supplierId
+    if(supplier){
+        const [supplierResult] = await connection.query('SELECT * FROM suppliers WHERE name = ?', [supplier])
+        if(supplierResult.length > 0){
+            supplierId = supplierResult[0].id
+            await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
+        }else{  
+            const [insertSupplier] = await connection.query(
+                "INSERT INTO suppliers(name, location) VALUES (?, 'Not Set')", 
+                [supplier]
+            )
+            supplierId = insertSupplier.insertId
+            await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
+        }
+    }
+
+
+    await connection.query(
+      'INSERT INTO action_history(description, type) VALUES (?, ?)',
+      [`New variant for ${product[0].productName} was added.`, 'add_variant']
+    )
+
+    await connection.commit();
+    connection.release();
+    return NextResponse.json({ message: "Added new variant" }, { status: 201 });
+  } catch (error) {
+    console.error("Error adding new variant:", error);
+    if (connection) {
+      await connection.rollback();
+    }
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

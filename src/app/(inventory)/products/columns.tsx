@@ -2,27 +2,9 @@
 
 import * as React from "react"
 import { z } from "zod"
-import { useIsMobile } from "@/hooks/use-mobile"
-import { toast } from "sonner"
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import { CustomInputCurrency } from "@/components/custom/custom-input-currency"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { CustomCombobox } from "@/components/custom/custom-combobox"
 import { useRef } from "react"
 import { useRouter } from "next/navigation"
 import { ColumnDef, Row, Table } from "@tanstack/react-table"
@@ -39,18 +21,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DialogWarning } from "@/components/custom/dialog-product-delete"
-import { DialogStockRemove } from "@/components/custom/dialog-stock-remove"
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
-import LabelRequired from '@/components/custom/label-star'
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { toast } from "sonner"
 
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
@@ -117,6 +99,126 @@ const button = ({title, onClick, className} :
       )
 }
 
+
+
+const RemoveItem = ({
+  row,
+  table,
+  recordType,
+}: {
+  row: Row<Product>;
+  table: Table<Product>;
+  recordType: "variant" | "product";
+}) => {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <DropdownMenuItem variant="destructive" onSelect={(e) => e.preventDefault()}>
+          Remove
+        </DropdownMenuItem>
+      </AlertDialogTrigger>
+
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action may affect existing records, such as sales and purchases
+            {recordType === "product" ? <span className="font-bold text-black"> including the variants</span> : null}. <br />
+            <br />
+            If you wish to remove the {recordType} without affecting the sales and
+            purchases, consider disabling it instead.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="hover:bg-blend-lighten"
+            onClick={async () => {
+              // delete the data from database
+              console.log(`Deleting ${recordType} id: ${row.original.id}`);
+            }}
+          >
+            Continue
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
+const DisableItem = ({
+  row,
+  table,
+  recordType,
+}: {
+  row: Row<Product>;
+  table: Table<Product>;
+  recordType: "variant" | "product";
+}) => {
+  const { refetch } = table.options.meta as { refetch: () => void };
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+          Disable
+        </DropdownMenuItem>
+      </AlertDialogTrigger>
+
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action will disable/hide the {recordType} from the list{recordType === "product" ? <span className="font-medium text-black"> including the variants</span> : null}. <br />
+            <br />
+            If you wish to make the {recordType} appear, you can re-enable it on the settings.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="hover:bg-blend-lighten"
+            onClick={async () => {
+              // delete the data from database
+              const item = row.original
+              console.log(`Disabling ${recordType} id: ${item.id}`);
+              let apiUrl: string;
+              if(recordType === "product"){
+                apiUrl = "/api/products/disable-product"
+              }else{
+                apiUrl = "/api/products/disable-variant"
+              }
+
+              const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                  'Content-Type' : 'application/json',
+                },
+                body: JSON.stringify({ id: item.id })
+              })
+
+              if (!response.ok) {
+                const errorData = await response.json()
+                throw new Error(errorData.error || 'Network response was not ok')
+              }
+              
+              refetch();
+              toast.success("Successfuly disabled")
+            }}
+          >
+            Continue
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
+
+
+
+
 const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> }) => {
   const products = row.original;
   const dialogRef = useRef<HTMLButtonElement>(null);
@@ -142,8 +244,18 @@ const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> 
           <DropdownMenuItem
             onClick={() => router.replace(`/products/product-entry?id=${products.id}&product-name=${products.product}&model=${products.model}&category=${products.category}&brand=${products.brand}&supplier=${products.supplier}&qty-per-box=${products.qtyPerBox}`) }
           >
-            New
+            New old
           </DropdownMenuItem>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full" 
+              onClick={()=> {
+                localStorage.setItem("mode", "New Variant")
+                localStorage.removeItem("variantID")
+                localStorage.setItem("productID", String(products.id))
+              }}>
+                New
+            </DropdownMenuItem>
+          </DrawerTrigger>
           <DropdownMenuItem
             onClick={() => {
               router.replace(`/products/edit-product?id=${products.id}`)
@@ -151,14 +263,8 @@ const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> 
           >
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              router.replace(`/products?id=${products.id}&productName=${products.product}&unitPrice=${products.unit}&sellingPrice=${products.selling}&supplierName=${products.supplier}`)
-              dialogRef.current?.click();
-            }}
-          >
-            Remove
-          </DropdownMenuItem>
+          <DisableItem row={row} table={table} recordType="product"/>
+          <RemoveItem row={row} table={table} recordType="product"/>
         </DropdownMenuContent>
       </DropdownMenu>
       <DialogWarning apiUrl="/api/products/remove-product" currentPath="/products" onSuccess={() => refetch()}>
@@ -170,11 +276,9 @@ const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> 
   );
 };
 
-const VariantActionCell = ({ row, parent, table }: { row: Row<Product>, parent: Row<Product>, table: Table<Product> }) => {
+
+const VariantActionCell = ({ row, table }: { row: Row<Product>, table: Table<Product> }) => {
   const products = row.original;
-  const dialogRef = useRef<HTMLButtonElement>(null);
-  const dialogStockRef = useRef<HTMLButtonElement>(null);
-  const router = useRouter();
   const { refetch } = table.options.meta as { refetch: () => void };
   return (
     <>
@@ -188,36 +292,38 @@ const VariantActionCell = ({ row, parent, table }: { row: Row<Product>, parent: 
         <DropdownMenuContent align="end">
           {/* <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator /> */}
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-            <DrawerItem row={row} parentRow={parent} refetch={refetch} label="Add Stock" formType="add-stock"/>
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-            <DrawerItem row={row} parentRow={parent} refetch={refetch} label="Edit Variant" formType="edit-variant"/>
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={(e) => e.preventDefault()} variant="destructive">
-            <DrawerItem row={row} parentRow={parent} refetch={refetch} label="Remove Stock" itemType="destructive" formType="remove-stock"/>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => {
-              router.replace(`/products?id=${products.id}&productName=${products.product}&unitPrice=${products.unit}&sellingPrice=${products.selling}&supplierName=${products.supplier}`)
-              dialogRef.current?.click();
-            }}
-          >
-            Remove
-          </DropdownMenuItem>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full" 
+              onClick={()=> {
+                localStorage.setItem("mode", "Add Stock")
+                localStorage.setItem("variantID", String(products.id))
+              }}>
+                Add Stock
+            </DropdownMenuItem>
+          </DrawerTrigger>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full" 
+              onClick={()=> {
+                localStorage.setItem("mode", "Edit Variant")
+                localStorage.setItem("variantID", String(products.id))
+              }}>
+                Edit
+            </DropdownMenuItem>
+          </DrawerTrigger>
+          <DisableItem row={row} table={table} recordType="variant"/>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full" variant="destructive"
+              onClick={()=> {
+                localStorage.setItem("mode", "Remove Stock")
+                localStorage.setItem("stocks", String(products.stock))
+                localStorage.setItem("variantID", String(products.id))
+              }}>
+                Remove Stock
+            </DropdownMenuItem>
+          </DrawerTrigger>
+          <RemoveItem row={row} table={table} recordType="variant" />
         </DropdownMenuContent>
       </DropdownMenu>
-      <DialogWarning apiUrl="/api/products/remove-variant" currentPath="/products" onSuccess={() => refetch()}>
-        <Button ref={dialogRef} className="hidden">
-          Remove
-        </Button>
-      </DialogWarning>
-      <DialogStockRemove apiUrl="/api/products/remove-stock" currentPath="/products" onSuccess={() => refetch()}>
-        <Button ref={dialogStockRef} className="hidden">
-          Remove Stock
-        </Button>
-      </DialogStockRemove>
     </>
   );
 };
@@ -292,7 +398,7 @@ export const columns: ColumnDef<Product>[] = [
         const totalValue = subRows?.reduce((acc, r) => acc + Number(r.value), 0) ?? 0;
         return <div className="text-right">{formatted(totalValue)}</div>
       }
-      const amount = parseFloat(row.getValue("value"))
+      const amount = parseFloat(row.getValue("value") ?? 0)
       return <div className="text-right">{formatted(amount)}</div>
     },
   },
@@ -314,7 +420,7 @@ export const columns: ColumnDef<Product>[] = [
         }
         return <div className="text-right">N/A</div>
       }
-      const amount = parseFloat(row.getValue("unit"))
+      const amount = parseFloat(row.getValue("unit") ?? 0)
       return <div className="text-right">{formatted(amount)}</div>
     },
   },
@@ -336,7 +442,7 @@ export const columns: ColumnDef<Product>[] = [
         }
         return <div className="text-right">N/A</div>
       }
-      const amount = parseFloat(row.getValue("selling"))
+      const amount = parseFloat(row.getValue("selling") ?? 0)
       return <div className="text-right">{formatted(amount)}</div>
     },
   },
@@ -360,10 +466,10 @@ export const columns: ColumnDef<Product>[] = [
     id: "actions",
     cell: ({ row, table }) => (
       <div className="flex items-center gap-2">
-        {row.getCanExpand() ? (
+        {row.original.subRows ? (
           <ActionsCell row={row} table={table} />
         ) : (
-          <VariantActionCell row={row} parent={row.getParentRow() as Row<Product>} table={table} />
+          <VariantActionCell row={row} table={table} />
         )}
         {row.getCanExpand() ? (
           <button
@@ -381,490 +487,3 @@ export const columns: ColumnDef<Product>[] = [
     ),
   },
 ]
-
-function DrawerItem({ row, parentRow, refetch, formType, label, itemType }: { 
-  row: Row<Product>, 
-  parentRow: Row<Product>, 
-  label: string,
-  itemType?: "destructive" | "default"
-  formType : "add-stock" | "remove-stock" | "edit-variant" | "remove",
-  refetch : ()=> void
-},
-) {
-  const isMobile = useIsMobile()
-  const item = row.original
-  const parentItem = parentRow.original
-  const [isOpen, setIsOpen] = React.useState(false)
-  const closeButton = useRef<HTMLButtonElement>(null)
-
-
-  const FormSchema = z.object({
-    productName: z
-      .string()
-      .min(1, {
-        message: "Product name can't be empty.",
-      }),
-    model: z
-      .string()
-      .optional()
-    ,
-    category: z
-      .string()
-      .min(1, {
-        message: "Category can't be empty.",
-      }),
-    brand: z
-      .string()
-      .optional(),
-    supplier: z
-      .string()
-      .min(1, {
-        message: "Supplier can't be empty.",
-      }),
-    unitPrice: z
-      .coerce
-      .number()
-      .min(1, {
-        message: "Unit price can't be empty.",
-      }),
-    sellingPrice: z
-      .coerce
-      .number()
-      .min(1, {
-        message: "Selling price can't be empty.",
-      }),
-    quantityPerBox: z
-      .coerce
-      .number()
-      .optional(),
-    partialQuantity: z
-      .coerce
-      .number()
-      .optional(),
-    boxQuantity: z
-      .coerce
-      .number()
-      .optional(),
-    isNewUnitPrice: z
-      .coerce
-      .boolean(),
-    isNewSellingPrice: z
-      .coerce
-      .boolean(),
-    isNewSupplier: z
-      .coerce
-      .boolean(),
-    totalQuantity: z
-      .coerce
-      .number()
-      .optional(),
-    removeQuantity: z
-      .coerce
-      .number()
-      .max(item.stock, { message: "Stocks to remove cannot be more than the actual stock"})
-      .optional()
-  })
-
-  const form = useForm<z.infer<typeof FormSchema>>({
-      resolver: zodResolver(FormSchema),
-      defaultValues: {
-        productName: item.product,
-        model: parentItem.model?? '',
-        category: parentItem.category,
-        brand: parentItem.brand,
-        supplier: item.supplier,
-        unitPrice: item.unit,
-        sellingPrice: item.selling,
-        quantityPerBox: parentItem.qtyPerBox,
-        boxQuantity: 0,
-        partialQuantity: 0,
-        isNewUnitPrice: false,
-        isNewSellingPrice: false,
-        isNewSupplier: false,
-        totalQuantity: 0,
-        removeQuantity: 0,
-      },
-    })
-
-    React.useEffect(() => {
-      const subscription = form.watch((value, { name }) => {
-        if (name === 'boxQuantity' || name === 'partialQuantity' || name === 'quantityPerBox') {
-          const boxQty = Number(value.boxQuantity) || 0;
-          const partialQty = Number(value.partialQuantity) || 0;
-          const qtyPerBox = Number(value.quantityPerBox) || 0;
-          const total = (boxQty * qtyPerBox) + partialQty;
-          form.setValue('totalQuantity', total);
-        }
-      });
-      return () => subscription.unsubscribe();
-    }, [form]);
-
-   async function onSubmit() {
-      try {
-        const formValues = form.getValues();
-        let payload;
-        let apiEndpoint;
-        let successMessage;
-
-        switch (formType) {
-          case 'add-stock':
-            apiEndpoint = '/api/products/add-stock';
-            successMessage = 'Stock added successfully!';
-            payload = {
-              ...formValues,
-              variantId: item.id,
-              unitPrice: Number(formValues.unitPrice),
-              sellingPrice: Number(formValues.sellingPrice),
-              quantityPerBox: Number(formValues.quantityPerBox),
-              boxQuantity: Number(formValues.boxQuantity) || 0,
-              partialQuantity: Number(formValues.partialQuantity) || 0,
-              isNewUnitPrice: Number(formValues.unitPrice) !== Number(item.unit),
-              isNewSellingPrice: Number(formValues.sellingPrice) !== Number(item.selling),
-              isNewSupplier: formValues.supplier !== item.supplier,
-            };
-            break;
-          case 'edit-variant':
-            apiEndpoint = '/api/products/edit-variant';
-            successMessage = 'Variant updated successfully!';
-            payload = {
-              id: item.id,
-              unitPrice: Number(formValues.unitPrice),
-              sellingPrice: Number(formValues.sellingPrice),
-              supplier: formValues.supplier,
-            };
-            break;
-          case 'remove-stock':
-            apiEndpoint = '/api/products/remove-stock';
-            successMessage = 'Stock removed successfully!';
-            payload = {
-              variantId: item.id,
-              quantity: formValues.removeQuantity,
-            };
-            break;
-          default:
-            toast.error('Invalid form type.');
-            return;
-        }
-
-        const response = await fetch(apiEndpoint, {
-          method: 'POST', 
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          try {
-            const errorData = JSON.parse(errorText);
-            throw new Error(errorData.details || errorData.error || 'Network response was not ok');
-          } catch {
-            throw new Error(errorText || 'An unknown error occurred');
-          }
-        }
-
-        toast.success(successMessage);
-        closeButton.current?.click();
-        refetch();
-      } catch (error) {
-        if (error instanceof Error) {
-          console.error("Error submitting form:", error.message);
-          toast.error(error.message);
-        } else {
-          console.error("An unexpected error occurred:", error);
-          toast.error("An unexpected error occurred.");
-        }
-      }
-    }
-
-  return (
-    
-    <Drawer direction={isMobile ? "bottom" : "right"}>
-      <DrawerTrigger asChild>
-        <p>{label}</p>
-      </DrawerTrigger>
-      <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <DrawerContent>
-          <DrawerHeader className="gap-1">
-            <DrawerTitle className={`${itemType && itemType == 'destructive' ? 'text-destructive' : ''}`}>{label}</DrawerTitle>
-            <DrawerDescription className="hidden">Adding a stock to {item.product}</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex flex-col gap-4 overflow-y-auto px-4">
-            
-              <Collapsible
-                open={isOpen}
-                onOpenChange={setIsOpen}
-                className="flex w-full flex-col justify-end gap-4"
-              >
-                <div className="flex flex-col gap-3">
-                  <FormField
-                        control={form.control}
-                        name="productName"
-                        render={({ field }) => (
-                          <FormItem className='mt-2'>
-                            <FormLabel htmlFor="productName" className='text-xs'>Product Name<LabelRequired /></FormLabel>
-                            <FormControl>
-                              <Input
-                                  placeholder="Name of the product"
-                                  className='font-light text-xs'
-                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
-                                  {...field}
-                              />
-                            </FormControl>
-                            <FormMessage className='text-xs font-light' />
-                          </FormItem>
-                        )}
-                      />
-                </div>
-                <div>
-                  <CollapsibleTrigger asChild>
-                    <Button variant="outline" size="sm" className="w-fit text-xs">
-                      {isOpen ? 'Hide' : 'Open'} Details
-                      {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                    </Button>
-                  </CollapsibleTrigger>
-                </div>
-                <CollapsibleContent className="flex w-full">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-3">
-                      <FormField
-                        control={form.control}
-                        name="category"
-                        render={({ field }) => (
-                          <FormItem className='mt-2'>
-                            <FormLabel className='text-xs' htmlFor="category">Category</FormLabel>
-                            <FormControl>
-                              <Input
-                                  placeholder="Category (Oil/Part)"
-                                  className='font-light text-xs bg-secondary'
-                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
-                                  {...field}
-                              />
-                            </FormControl>
-                            <FormMessage className='text-xs font-light' />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      <FormField
-                        control={form.control}
-                        name="brand"
-                        render={({ field }) => (
-                          <FormItem className='mt-2'>
-                            <FormLabel className='text-xs' htmlFor="brand">Brand</FormLabel>
-                            <FormControl>
-                              <Input
-                                  placeholder="Name of the brand"
-                                  className='font-light text-xs bg-secondary'
-                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
-                                  {...field}
-                              />
-                            </FormControl>
-                            <FormMessage className='text-xs font-light' />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      <FormField
-                        control={form.control}
-                        name="model"
-                        render={({ field }) => (
-                          <FormItem className='mt-2'>
-                            <FormLabel className='text-xs' htmlFor="model">Model</FormLabel>
-                            <FormControl>
-                              <Input
-                                  placeholder="Name of the motorcycle model"
-                                  className='font-light text-xs bg-secondary'
-                                  readOnly={formType == 'add-stock' || formType == 'remove-stock' ? true : false}
-                                  {...field}
-                              />
-                            </FormControl>
-                            <FormMessage className='text-xs font-light' />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      <FormField
-                        control={form.control}
-                        name="quantityPerBox"
-                        render={({ field }) => (
-                          <FormItem className='mt-2'>
-                            <FormLabel className='text-xs' htmlFor="quantityPerBox">Qty / Box</FormLabel>
-                            <FormControl>
-                              <Input
-                                  placeholder="Amount of items per box"
-                                  className='font-light text-xs bg-secondary'
-                                  readOnly={formType == 'add-stock' ? true : false}
-                                  {...field}
-                              />
-                            </FormControl>
-                            <FormMessage className='text-xs font-light' />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-3">
-                  <FormField
-                    control={form.control}
-                    name="supplier"
-                    render={({ field }) => (
-                      <FormItem className='mt-2'>
-                        <FormLabel className='text-xs' htmlFor="supplier">Supplier</FormLabel>
-                        <FormControl>
-                          <CustomCombobox
-                              apiEndpoint="/api/combo/suppliers"
-                              fieldLabel="supplier"
-                              value={field.value}
-                              onChange={field.onChange}
-                              disable={formType !== 'add-stock' && formType !== 'edit-variant'}
-                            />
-                        </FormControl>
-                        <FormMessage className='text-xs font-light' />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4 mb-2">
-                <div className="flex flex-col gap-3">
-                    <FormField
-                      control={form.control}
-                      name="unitPrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs' htmlFor="unitPrice">Unit Price<LabelRequired /></FormLabel>
-                          <FormControl>
-                            <CustomInputCurrency
-                              placeholder="0.00"
-                              className={`font-light text-xs ${formType === 'remove-stock' || formType === 'remove' ? 'bg-secondary' : ''}`}
-                              readOnly={formType !== 'add-stock' && formType !== 'edit-variant'}
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light'/>
-                        </FormItem>
-                      )}
-                    />
-                </div>
-                <div className="flex flex-col gap-3">
-                  <FormField
-                      control={form.control}
-                      name="sellingPrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs' htmlFor="sellingPrice">Selling Price<LabelRequired /></FormLabel>
-                          <FormControl>
-                            <CustomInputCurrency
-                              placeholder="0.00"
-                              className={`font-light text-xs ${formType === 'remove-stock' || formType === 'remove' ? 'bg-secondary' : ''}`}
-                              readOnly={formType !== 'add-stock' && formType !== 'edit-variant'}
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light' />
-                        </FormItem>
-                      )}
-                    />
-                </div>
-                {formType === 'add-stock' && (
-                  <>
-                    <div className="flex flex-col gap-3">
-                      <FormField
-                        control={form.control}
-                        name="boxQuantity"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className='text-xs' htmlFor="boxQuantity">No. of Box</FormLabel>
-                            <FormControl>
-                              <Input
-                                    placeholder="0"
-                                    type='number'
-                                    className='font-light text-xs'
-                                    {...field}
-                                  />
-                            </FormControl>
-                            <FormMessage className='text-xs font-light' />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      <FormField
-                      control={form.control}
-                      name="partialQuantity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs' htmlFor="partialQuantity">Partial Qty</FormLabel>
-                          <FormControl>
-                            <Input
-                                  placeholder="0"
-                                  type='number'
-                                  className='font-light text-xs'
-                                  {...field}
-                                />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light' />
-                        </FormItem>
-                      )}
-                    />
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      <Label className="text-xs" htmlFor="totalQuantity">Total Quantity</Label>
-                      <FormField
-                        control={form.control}
-                        name="totalQuantity"
-                        render={({ field }) => (
-                          <Input {...field} className="text-xs font-light" id="totalQuantity" type='number' placeholder="0" readOnly={true}/>
-                        )}
-                      />
-                    </div>
-                  </>
-                )}
-                {formType === 'remove-stock' && (
-                  <div className="flex flex-col gap-3">
-                    <FormField
-                      control={form.control}
-                      name="removeQuantity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs' htmlFor="removeQuantity">Quantity to Remove</FormLabel>
-                          <FormControl>
-                            <Input
-                                  placeholder="0"
-                                  type='number'
-                                  className='font-light text-xs'
-                                  {...field}
-                                />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light' />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                )}
-              </div>
-          </div>
-          <DrawerFooter>
-            <Button variant={itemType ?? 'default'} type="submit" onClick={() => form.handleSubmit(onSubmit)()}>
-              {formType === 'add-stock' || formType === 'edit-variant' ? 'Save' : 'Remove'}
-            </Button>
-            <DrawerClose asChild ref={closeButton}>
-              <Button variant="outline" type="reset">Discard</Button>
-            </DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </form>
-      </Form>
-    </Drawer>
-  )
-}

@@ -8,13 +8,14 @@ export async function POST(req) {
     const { id } = body;
     const [rows] = await connection.query(`
         SELECT
+			      pv.id as variant_id,
             p.name as productName,
-            IFNULL(p.model, '') as model,
-            IFNULL(b.name, '') as brand,
+            p.model as model,
+            b.name as brand,
             p.category,
             s.name as supplier,
             IFNULL(description, '') as description,
-            IFNULL(qty_per_box, '') as quantityPerBox,
+            IFNULL(qty_per_box, 0) as quantityPerBox,
             IFNULL(other_terms, '') as otherTerms,
             IFNULL(pv.selling_price, 0) as sellingPrice,
             IFNULL(pv.unit_price, 0) as unitPrice
@@ -24,6 +25,7 @@ export async function POST(req) {
         LEFT JOIN suppliers s ON pv.supplier_id = s.id
         WHERE pv.id = ?
         `, [id]);
+    connection.release();
     return NextResponse.json(rows[0]);
   } catch (error) {
     console.error("Error fetching products:", error);

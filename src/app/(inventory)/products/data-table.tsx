@@ -153,6 +153,7 @@ export function DataTable({
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
+                  className={!row.getCanExpand() ? 'bg-[#f7f9fb]' : ''}
                   data-state={row.getIsSelected() && "selected"}
                 >
                   {row.getVisibleCells().map((cell) => (

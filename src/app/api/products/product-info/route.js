@@ -19,6 +19,7 @@ export async function POST(req) {
         LEFT JOIN brands b ON p.brand_id = b.id
         WHERE p.id = ?
         `, [id]);
+    connection.release();
     return NextResponse.json(rows[0]);
   } catch (error) {
     console.error("Error fetching products:", error);

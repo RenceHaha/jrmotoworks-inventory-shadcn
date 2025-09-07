@@ -137,6 +137,7 @@ export async function POST(req) {
     );
 
     await connection.commit();
+    connection.release();
     return NextResponse.json({ message: "Product added successfully", productId: productId });
 
   } catch (error) {

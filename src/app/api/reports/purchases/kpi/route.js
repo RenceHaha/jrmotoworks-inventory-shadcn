@@ -15,6 +15,7 @@ export async function GET() {
             JOIN product_variants pv ON stl.variant_id = pv.id
             JOIN products p ON p.id = pv.product_id) AS total_purchases`
     )
+    connection.release();
     return NextResponse.json({
         units_bought: kpi[0].units_bought | 0,
         total_purchases:  kpi[0].total_purchases | 0,

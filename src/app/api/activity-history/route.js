@@ -19,7 +19,7 @@ export async function GET() {
         }
       }
     });
-
+    connection.release();
     return NextResponse.json(records);
   } catch (error) {
     console.error("Error fetching activity history:", error);

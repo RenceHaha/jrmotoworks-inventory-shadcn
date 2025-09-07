@@ -26,7 +26,7 @@ export async function GET() {
     LEFT JOIN current_stock cs ON pv.id = cs.variant_id
     WHERE pv.is_active <> 0 AND p.is_active <> 0 AND 
     cs.stock <= 0`);
-
+    connection.release();
     return NextResponse.json(rows);
   } catch (error) {
     console.error("Error fetching out of stock products:", error);

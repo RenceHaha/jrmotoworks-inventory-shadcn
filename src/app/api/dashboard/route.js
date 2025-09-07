@@ -30,6 +30,7 @@ export async function GET() {
             JOIN product_variants pv ON cs.variant_id = pv.id
         `);
         const inventoryValue = rows2[0];
+        connection.release();
         return NextResponse.json({
             out_of_stock: rows[0].out_of_stock,
             low_stock: rows[0].low_stock,

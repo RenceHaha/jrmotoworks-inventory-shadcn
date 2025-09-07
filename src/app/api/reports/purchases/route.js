@@ -81,6 +81,7 @@ export async function POST(req) {
     });
 
     const products = Array.from(productsMap.values());
+    connection.release();
     return NextResponse.json(products);
   } catch (error) {
     console.error("Error fetching products:", error);
@@ -159,6 +160,7 @@ export async function GET() {
     });
 
     const products = Array.from(productsMap.values());
+    connection.release();
     return NextResponse.json(products);
   } catch (error) {
     console.error("Error fetching products:", error);

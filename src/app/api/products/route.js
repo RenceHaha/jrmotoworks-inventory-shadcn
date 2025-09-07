@@ -6,28 +6,6 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const connection = await createConnection();
-    //old
-    // const [rows] = await connection.query(`
-    // SELECT
-    //   p.id AS product_id,
-    //   p.name AS product,
-    //   p.model,
-    //   p.category,
-    //   b.name AS brand,
-    //   p.qty_per_box AS qtyPerBox,
-    //   pv.id AS variant_id,
-    //   s.name AS supplier,
-    //   pv.unit_price AS unit,
-    //   pv.selling_price AS selling,
-    //   cs.stock,
-    //   (pv.selling_price * cs.stock) AS value
-    // FROM products p
-    // LEFT JOIN product_variants pv ON p.id = pv.product_id
-    // LEFT JOIN brands b ON p.brand_id = b.id
-    // LEFT JOIN suppliers s ON pv.supplier_id = s.id
-    // LEFT JOIN current_stock cs ON pv.id = cs.variant_id
-    // WHERE pv.is_active <> 0 and p.is_active <> 0
-    // `);
 
     const [rows] = await connection.query(`
     SELECT
@@ -50,7 +28,7 @@ export async function GET() {
       -- income = revenue - cost of goods sold
       (CASE WHEN p.qty_per_box THEN sl_data.sales - sl_data.cogs / p.qty_per_box ELSE sl_data.sales - sl_data.cogs END) as income
     FROM products p
-    LEFT JOIN product_variants pv ON p.id = pv.product_id
+    LEFT JOIN product_variants pv ON p.id = pv.product_id AND pv.is_active = 1
     LEFT JOIN brands b ON p.brand_id = b.id
     LEFT JOIN suppliers s ON pv.supplier_id = s.id
     LEFT JOIN current_stock cs ON pv.id = cs.variant_id
@@ -76,7 +54,8 @@ export async function GET() {
       JOIN product_variants pv ON pv.id = sl.variant_id
       GROUP BY variant_id
     ) stl_data ON pv.id = stl_data.variant_id
-    WHERE pv.is_active <> 0 and p.is_active <> 0
+
+    WHERE p.is_active = 1
     `);
 
     const productsMap = new Map();
@@ -122,6 +101,7 @@ export async function GET() {
     });
 
     const products = Array.from(productsMap.values());
+    await connection.release();
     return NextResponse.json(products);
   } catch (error) {
     console.error("Error fetching products:", error);

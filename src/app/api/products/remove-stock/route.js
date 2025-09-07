@@ -4,8 +4,8 @@ import { NextResponse } from 'next/server';
 export async function POST(req) {
   const body = await req.json();
   const {
-    variantId,
-    quantity
+    id,
+    removeQuantity,
   } = body;
 
   let connection;
@@ -13,11 +13,11 @@ export async function POST(req) {
     connection = await createConnection();
     await connection.beginTransaction();
 
-    if (!variantId) {
+    if (!id) {
       return NextResponse.json({ error: "Variant id is required" }, { status: 400 });
     }
     
-    if (!quantity){
+    if (!removeQuantity){
       return NextResponse.json({ error: "Number of qty to removed is required"}, { status: 400 });
     }
   
@@ -27,13 +27,13 @@ export async function POST(req) {
       LEFT JOIN product_variants pv ON cs.variant_id = pv.id 
       LEFT JOIN products p ON pv.product_id = p.id
       WHERE cs.variant_id = ?`,
-      [variantId]
+      [id]
     )
 
-    if(currentStock[0].stock >= quantity){
+    if(currentStock[0].stock >= removeQuantity){
       await connection.query(
         `INSERT INTO remove_log (variant_id, removed_qty) VALUES (?,?)`,
-        [variantId, quantity]
+        [id, removeQuantity]
       )
     } else {
       return NextResponse.json({ message: "You can't remove a number of stock greater than the stock level" }, { status: 500 })
@@ -41,12 +41,12 @@ export async function POST(req) {
 
     await connection.query(
       'INSERT INTO action_history(description, type) VALUES (?, ?)',
-      [`${quantity} unit${quantity > 1 ? 's' : ''} of stock were removed from ${currentStock[0].productName}.`, 'remove_stock']
+      [`${removeQuantity} unit${removeQuantity > 1 ? 's' : ''} of stock were removed from ${currentStock[0].productName}.`, 'remove_stock']
     )
     
     await connection.commit();
-
-    return NextResponse.json({ message: `${quantity} stocks removed successfully` }, { status: 201 });
+    connection.release();
+    return NextResponse.json({ message: `${removeQuantity} stocks removed successfully` }, { status: 201 });
 
   } catch (error) {
     console.error("Error removing product:", error);

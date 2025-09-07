@@ -54,6 +54,7 @@ export async function GET() {
           CROSS JOIN sales s
           CROSS JOIN cogs c
         `)
+    connection.release();
     return NextResponse.json({
         units_sold: kpi[0].units_sold | 0,
         total_sales:  kpi[0].total_sales | 0,

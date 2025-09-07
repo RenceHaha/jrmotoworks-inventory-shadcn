@@ -16,6 +16,7 @@ export async function GET() {
             LEFT JOIN stock_log stl ON stl.variant_id = pv.id
             GROUP BY s.id
             `);
+        connection.release();
         return NextResponse.json(rows);
     }catch(error){
         console.error("Error fetching suppliers:", error);

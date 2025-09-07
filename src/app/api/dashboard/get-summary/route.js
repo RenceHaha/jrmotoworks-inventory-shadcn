@@ -43,7 +43,7 @@ export async function GET() {
             JOIN product_variants pv ON sl.variant_id = pv.id
             JOIN products p ON pv.product_id = p.id) AS total_income
         `);
-
+        connection.release();
         return NextResponse.json({
             total_income : rows[0].total_income,
             total_sales : rows[0].total_sales,

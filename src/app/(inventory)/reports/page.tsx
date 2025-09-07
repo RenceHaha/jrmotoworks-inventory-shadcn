@@ -36,7 +36,7 @@ const ReportsPage = () => {
   const [products, setProducts] = useState<Product[] | null>(null);
   
   const fetchData = async () => {
-    const res = await fetch('/api/products');
+    const res = await fetch('/api/reports');
     const data = await res.json();
     setProducts(data);
   };

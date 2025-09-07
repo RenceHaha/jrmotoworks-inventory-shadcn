@@ -15,7 +15,7 @@ export async function POST(req) {
   try {
     connection = await createConnection();
     const body = await req.json();
-    const { id, supplier, selling_price, unit_price } = body;
+    const { id, supplier, sellingPrice, unitPrice } = body;
 
     // 1. Fetch old data for comparison
     const [oldRows] = await connection.query(
@@ -49,7 +49,7 @@ export async function POST(req) {
       `UPDATE product_variants
        SET supplier_id = ?, selling_price = ?, unit_price = ?
        WHERE id = ?`,
-      [supplierId, selling_price, unit_price, id]
+      [supplierId, sellingPrice, unitPrice, id]
     );
 
     if (result.affectedRows === 0) {
@@ -59,11 +59,11 @@ export async function POST(req) {
     // 4. Detect changes for history log
     let changes = [];
 
-    if (parseFloat(oldData.unit_price) !== parseFloat(unit_price)) {
-      changes.push(`unit price from ${formatCurrency(oldData.unit_price)} to ${formatCurrency(unit_price)}`);
+    if (parseFloat(oldData.unit_price) !== parseFloat(unitPrice)) {
+      changes.push(`unit price from ${formatCurrency(oldData.unit_price)} to ${formatCurrency(unitPrice)}`);
     }
-    if (parseFloat(oldData.selling_price) !== parseFloat(selling_price)) {
-      changes.push(`selling price from ${formatCurrency(oldData.selling_price)} to ${formatCurrency(selling_price)}`);
+    if (parseFloat(oldData.selling_price) !== parseFloat(sellingPrice)) {
+      changes.push(`selling price from ${formatCurrency(oldData.selling_price)} to ${formatCurrency(sellingPrice)}`);
     }
     if (oldData.supplier !== supplier) {
       changes.push(`supplier from "${oldData.supplier || 'N/A'}" to "${supplier || 'N/A'}"`);
@@ -78,14 +78,10 @@ export async function POST(req) {
         ]
       );
     }
-
+    connection.release();
     return NextResponse.json({ message: "Variant updated successfully" });
   } catch (error) {
     console.error("Error updating variant:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
-  } finally {
-    if (connection) {
-      await connection.end();
-    }
   }
 }

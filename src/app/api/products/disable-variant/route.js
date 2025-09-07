@@ -13,29 +13,29 @@ export async function POST(req) {
     await connection.beginTransaction();
 
     if (!id) {
-      return NextResponse.json({ error: "Product id is required" }, { status: 400 });
+      return NextResponse.json({ error: "id is required" }, { status: 400 });
     }
 
     const [product] = await connection.query(
-      'SELECT name as productName FROM products WHERE id = ?',
+      'SELECT name as productName FROM products p JOIN product_variants pv ON p.id = pv.product_id WHERE pv.id = ?',
       [id]
     )
 
     await connection.query(
-      'UPDATE products SET is_active = 0 WHERE id = ?',
+      'UPDATE product_variants SET is_active = 0 WHERE id = ?',
       [id]
     );
 
     await connection.query(
       'INSERT INTO action_history(description, type) VALUES (?, ?)',
-      [`${product[0].productName} was removed from the system.`, 'remove_product']
+      [`${product[0].productName} was disabled.`, 'disable_variant']
     )
 
     await connection.commit();
-    
-    return NextResponse.json({ message: "Product removed successfully" }, { status: 201 });
+    connection.release();
+    return NextResponse.json({ message: "Product disabled successfully" }, { status: 201 });
   } catch (error) {
-    console.error("Error removing product:", error);
+    console.error("Error disabling product:", error);
     if (connection) {
       await connection.rollback();
     }

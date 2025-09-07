@@ -5,6 +5,7 @@ export async function GET() {
   try {
     const connection = await createConnection();
     const [rows] = await connection.query("SELECT name as value, name as label FROM suppliers");
+    connection.release();
     return NextResponse.json(rows)
   } catch (error) {
     console.error("Error fetching suppliers:", error);

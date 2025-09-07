@@ -24,7 +24,7 @@ export async function POST(req) {
     );
 
     await connection.commit();
-    
+    connection.release();
     return NextResponse.json({ message: "Supplier updated successfully" }, { status: 201 });
   } catch (error) {
     console.error("Error adding supplier:", error);

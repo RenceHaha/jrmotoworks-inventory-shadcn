@@ -113,6 +113,7 @@ export async function POST(req) {
     }
 
     await connection.commit();
+    connection.release();
     return NextResponse.json({ message: "Product updated successfully", productId: productId });
 
   } catch (error) {
@@ -121,9 +122,5 @@ export async function POST(req) {
     }
     console.error("Error updating product:", error);
     return NextResponse.json({ error: "Failed to update product", details: error.message }, { status: 500 });
-  } finally {
-    if (connection) {
-      await connection.end();
-    }
   }
 }

@@ -28,7 +28,7 @@ export async function GET() {
     (cs.stock <= 10 AND p.category = 'Oils') OR 
     (cs.stock <= 5 AND p.category = 'Parts')
     `, [process.env.NEXT_PUBLIC_OIL_LOW_STOCK, process.env.NEXT_PUBLIC_PARTS_LOW_STOCK]);
-
+    connection.release();
     return NextResponse.json(rows);
   } catch (error) {
     console.error("Error fetching low stock products:", error);

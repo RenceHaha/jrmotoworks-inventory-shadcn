@@ -21,7 +21,7 @@ export async function POST(req) {
     );
 
     await connection.commit();
-    
+    connection.release();
     return NextResponse.json({ message: "Supplier removed successfully" }, { status: 201 });
   } catch (error) {
     console.error("Error removing supplier:", error);

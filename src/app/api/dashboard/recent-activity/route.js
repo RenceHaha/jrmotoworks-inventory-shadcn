@@ -8,8 +8,8 @@ export async function GET() {
     const [history] = await connection.query(
         'SELECT * FROM action_history WHERE DATE(date) = CURDATE() ORDER BY date DESC'
     )
+    connection.release();
     return NextResponse.json(history);
-
   } catch (error) {
     await connection.rollback();
     console.error("Error fetching history:", error);

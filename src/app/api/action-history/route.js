@@ -8,6 +8,7 @@ export async function GET() {
     const [history] = await connection.query(
         'SELECT * FROM action_history ORDER BY date DESC'
     )
+    connection.release();
     return NextResponse.json(history);
 
   } catch (error) {
