@@ -8,7 +8,7 @@ function cleanName(name) {
 
 export async function POST(req) {
   const body = await req.json();
-  const { 
+  const {
     productId,
     productName,
     model,
@@ -26,7 +26,7 @@ export async function POST(req) {
   if (!productName || !brand || !category) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
-  
+
   let connection;
   try {
     connection = await createConnection();
@@ -101,14 +101,34 @@ export async function POST(req) {
       return `${arr.slice(0, -1).join(', ')} and ${arr[arr.length - 1]}`;
     };
 
-    // 4. Insert into action history if there are changes
+    // 4. Insert into activity_history if there are changes
     if (changes.length > 0) {
+      const activityRecord = {
+        action: 'edit_product',
+        product_id: productId,
+        product_name: productName,
+        old_values: {
+          name: oldData.name,
+          model: oldData.model,
+          category: oldData.category,
+          brand: oldData.brand,
+          qty_per_box: oldData.qty_per_box,
+          description: oldData.description
+        },
+        new_values: {
+          name: productName,
+          model: model,
+          category: category,
+          brand: brand,
+          qty_per_box: qtyPerBox,
+          description: description
+        },
+        changes_summary: joinChanges(changes)
+      };
+
       await connection.query(
-        'INSERT INTO action_history(description, type) VALUES (?, ?)',
-        [
-          `Updated ${oldData.name} changing ${joinChanges(changes)}.`,
-          'edit_product'
-        ]
+        'INSERT INTO activity_history (record) VALUES (?)',
+        [JSON.stringify(activityRecord)]
       );
     }
 

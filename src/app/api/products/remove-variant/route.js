@@ -16,15 +16,26 @@ export async function POST(req) {
       return NextResponse.json({ error: "Product variant id is required" }, { status: 400 });
     }
 
+    const [product] = await connection.query(
+      'SELECT p.name as productName FROM products p JOIN product_variants pv ON p.id = pv.product_id WHERE pv.id = ?',
+      [id]
+    );
+
     await connection.query(
       'UPDATE product_variants SET is_active = 0 WHERE id = ?',
       [id]
     );
 
+    const activityRecord = {
+      action: 'remove_variant',
+      variant_id: id,
+      product_name: product[0]?.productName || 'Unknown'
+    };
+
     await connection.query(
-      'INSERT INTO action_history(description, type) VALUES (?, ?)',
-      [`A variant was removed from the system`, 'remove_product_entry']
-    )
+      'INSERT INTO activity_history (record) VALUES (?)',
+      [JSON.stringify(activityRecord)]
+    );
 
     await connection.commit();
     connection.release();

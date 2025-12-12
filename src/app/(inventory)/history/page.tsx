@@ -7,10 +7,28 @@ import { DatePicker } from '@/components/ui/date-picker'
 import Loader from '@/app/(inventory)/loading';
 import { Suspense } from 'react';
 
+interface ActivityRecord {
+  action: string;
+  product_id?: number;
+  product_name?: string;
+  variant_id?: number;
+  quantity_added?: number;
+  quantity_removed?: number;
+  quantity_sold?: number;
+  selling_price?: number;
+  unit_price?: number;
+  total_amount?: number;
+  supplier?: string;
+  changes_summary?: string;
+  old_values?: Record<string, unknown>;
+  new_values?: Record<string, unknown>;
+  variant_details?: Record<string, unknown>;
+  [key: string]: string | number | Record<string, unknown> | undefined;
+}
+
 interface HistoryItem {
   id: number;
-  description: string;
-  type: string;
+  record: ActivityRecord;
   date: string;
 }
 
@@ -20,7 +38,7 @@ const History = () => {
 
   useEffect(() => {
     const fetchHistory = async () => {
-      const response = await fetch('/api/action-history');
+      const response = await fetch('/api/activity-history');
       const data: HistoryItem[] = await response.json();
       setHistory(data);
     };
@@ -44,7 +62,7 @@ const History = () => {
   return (
     <>
       <div className="flex gap-4 items-center justify-between w-full max-w-screen">
-        <PageTitle>Activity Log</PageTitle>
+        <PageTitle>Activity History</PageTitle>
         <div className="flex flex-wrap gap-2">
           <DatePicker />
         </div>
@@ -61,6 +79,11 @@ const History = () => {
           ))}
           {visibleItems < Object.keys(groupedHistory).length && (
             <button onClick={loadMore} className="w-full text-center py-3 text-primary text-sm">Load More</button>
+          )}
+          {history.length === 0 && (
+            <div className="text-center text-gray-500 py-8">
+              <p className="text-sm">No activity recorded yet.</p>
+            </div>
           )}
         </Suspense>
       </div>

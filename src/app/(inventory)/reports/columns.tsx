@@ -46,32 +46,32 @@ export type DialogStockRemoveRef = {
   triggerClick: () => void;
 };
 
-const formatted = (amount: number) =>{
+const formatted = (amount: number) => {
   return new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "PHP",
-        }).format(amount)
+    style: "currency",
+    currency: "PHP",
+  }).format(amount)
 }
 
-const button = ({title, onClick, className} : 
+const button = ({ title, onClick, className }:
   {
     title: string;
     onClick: () => void;
     className?: string;
   }) => {
   return (
-        <div className={`flex items-center ${className ?? ''}`}>
-          {title}
-          <Button
-            variant="ghost"
-            onClick={onClick}
-            className="text-xs"
-            size='sm'
-          >
-            <ArrowDownUp className="max-w-[12px] max-h-[12px]"/>
-          </Button>
-        </div>
-      )
+    <div className={`flex items-center ${className ?? ''}`}>
+      {title}
+      <Button
+        variant="ghost"
+        onClick={onClick}
+        className="text-xs"
+        size='sm'
+      >
+        <ArrowDownUp className="max-w-[12px] max-h-[12px]" />
+      </Button>
+    </div>
+  )
 }
 
 const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> }) => {
@@ -170,7 +170,7 @@ const VariantActionCell = ({ row, parent, table }: { row: Row<Product>, parent: 
               router.replace(`/products/edit-variant?id=${products.id}`)
             }}
           >
-              Edit
+            Edit
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
@@ -222,10 +222,12 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "product",
     header: ({ column }) => {
-      return button({title:'Product',
-        onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Product',
+        onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row, getValue }) => (
       <div style={{ paddingLeft: `${row.depth}rem` }} className="flex items-center gap-2">
@@ -256,9 +258,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "value",
     header: ({ column }) => {
-      return button({title:'Value', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Value', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -273,9 +277,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "unit",
     header: ({ column }) => {
-      return button({title:'Unit', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Unit', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -295,9 +301,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "selling",
     header: ({ column }) => {
-      return button({title:'Selling', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Selling', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -317,9 +325,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "purchases",
     header: ({ column }) => {
-      return button({title:'Purchases', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Purchases', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -333,9 +343,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "sales",
     header: ({ column }) => {
-      return button({title:'Sales', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Sales', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -349,9 +361,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "income",
     header: ({ column }) => {
-      return button({title:'Income', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Income', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -365,9 +379,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "sold",
     header: ({ column }) => {
-      return button({title:'Sold', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Sold', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -381,9 +397,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "stock",
     header: ({ column }) => {
-      return button({title:'Stock', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Stock', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -410,7 +428,7 @@ export const columns: ColumnDef<Product>[] = [
               style: { cursor: 'pointer' },
             }}
           >
-            {row.getIsExpanded() ? <ChevronUp size={12}/> : <ChevronDown size={12}/>}
+            {row.getIsExpanded() ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
         ) : (
           ''

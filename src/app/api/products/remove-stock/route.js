@@ -16,11 +16,11 @@ export async function POST(req) {
     if (!id) {
       return NextResponse.json({ error: "Variant id is required" }, { status: 400 });
     }
-    
-    if (!removeQuantity){
-      return NextResponse.json({ error: "Number of qty to removed is required"}, { status: 400 });
+
+    if (!removeQuantity) {
+      return NextResponse.json({ error: "Number of qty to removed is required" }, { status: 400 });
     }
-  
+
     const [currentStock] = await connection.query(`
       SELECT cs.variant_id, cs.stock, p.name as productName
       FROM current_stock cs 
@@ -30,7 +30,7 @@ export async function POST(req) {
       [id]
     )
 
-    if(currentStock[0].stock >= removeQuantity){
+    if (currentStock[0].stock >= removeQuantity) {
       await connection.query(
         `INSERT INTO remove_log (variant_id, removed_qty) VALUES (?,?)`,
         [id, removeQuantity]
@@ -39,11 +39,18 @@ export async function POST(req) {
       return NextResponse.json({ message: "You can't remove a number of stock greater than the stock level" }, { status: 500 })
     }
 
+    const activityRecord = {
+      action: 'remove_stock',
+      variant_id: id,
+      product_name: currentStock[0].productName,
+      quantity_removed: removeQuantity
+    };
+
     await connection.query(
-      'INSERT INTO action_history(description, type) VALUES (?, ?)',
-      [`${removeQuantity} unit${removeQuantity > 1 ? 's' : ''} of stock were removed from ${currentStock[0].productName}.`, 'remove_stock']
-    )
-    
+      'INSERT INTO activity_history (record) VALUES (?)',
+      [JSON.stringify(activityRecord)]
+    );
+
     await connection.commit();
     connection.release();
     return NextResponse.json({ message: `${removeQuantity} stocks removed successfully` }, { status: 201 });

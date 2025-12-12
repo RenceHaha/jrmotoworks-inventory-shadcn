@@ -70,12 +70,26 @@ export async function POST(req) {
     }
 
     if (changes.length > 0) {
+      const activityRecord = {
+        action: 'edit_variant',
+        variant_id: id,
+        product_name: oldData.product_name,
+        old_values: {
+          unit_price: parseFloat(oldData.unit_price),
+          selling_price: parseFloat(oldData.selling_price),
+          supplier: oldData.supplier
+        },
+        new_values: {
+          unit_price: parseFloat(unitPrice),
+          selling_price: parseFloat(sellingPrice),
+          supplier: supplier
+        },
+        changes_summary: joinChanges(changes)
+      };
+
       await connection.query(
-        'INSERT INTO action_history(description, type) VALUES (?, ?)',
-        [
-          `Updated an entry from ${oldData.product_name} changing ${joinChanges(changes)}.`,
-          'edit_variant'
-        ]
+        'INSERT INTO activity_history (record) VALUES (?)',
+        [JSON.stringify(activityRecord)]
       );
     }
     connection.release();

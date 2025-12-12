@@ -1,8 +1,8 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
 
-export async function POST(req){
-const body = await req.json();
+export async function POST(req) {
+  const body = await req.json();
   const {
     id,
     supplier,
@@ -30,26 +30,36 @@ const body = await req.json();
     );
 
     let supplierId
-    if(supplier){
-        const [supplierResult] = await connection.query('SELECT * FROM suppliers WHERE name = ?', [supplier])
-        if(supplierResult.length > 0){
-            supplierId = supplierResult[0].id
-            await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
-        }else{  
-            const [insertSupplier] = await connection.query(
-                "INSERT INTO suppliers(name, location) VALUES (?, 'Not Set')", 
-                [supplier]
-            )
-            supplierId = insertSupplier.insertId
-            await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
-        }
+    if (supplier) {
+      const [supplierResult] = await connection.query('SELECT * FROM suppliers WHERE name = ?', [supplier])
+      if (supplierResult.length > 0) {
+        supplierId = supplierResult[0].id
+        await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
+      } else {
+        const [insertSupplier] = await connection.query(
+          "INSERT INTO suppliers(name, location) VALUES (?, 'Not Set')",
+          [supplier]
+        )
+        supplierId = insertSupplier.insertId
+        await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
+      }
     }
 
 
+    const activityRecord = {
+      action: 'add_variant',
+      product_id: id,
+      product_name: product[0].productName,
+      variant_id: variant.insertId,
+      supplier: supplier || null,
+      unit_price: unitPrice,
+      selling_price: sellingPrice
+    };
+
     await connection.query(
-      'INSERT INTO action_history(description, type) VALUES (?, ?)',
-      [`New variant for ${product[0].productName} was added.`, 'add_variant']
-    )
+      'INSERT INTO activity_history (record) VALUES (?)',
+      [JSON.stringify(activityRecord)]
+    );
 
     await connection.commit();
     connection.release();

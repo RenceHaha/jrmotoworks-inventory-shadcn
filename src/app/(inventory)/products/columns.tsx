@@ -71,39 +71,38 @@ export type DialogStockRemoveRef = {
   triggerClick: () => void;
 };
 
-const formatted = (amount: number) =>{
+const formatted = (amount: number) => {
   return new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "PHP",
-        }).format(amount)
+    style: "currency",
+    currency: "PHP",
+  }).format(amount)
 }
 
-const button = ({title, onClick, className} : 
+const button = ({ title, onClick, className }:
   {
     title: string;
     onClick: () => void;
     className?: string;
   }) => {
   return (
-        <div className={`flex items-center ${className ?? ''}`}>
-          {title}
-          <Button
-            variant="ghost"
-            onClick={onClick}
-            className="text-xs"
-            size='sm'
-          >
-            <ArrowDownUp className="max-w-[12px] max-h-[12px]"/>
-          </Button>
-        </div>
-      )
+    <div className={`flex items-center ${className ?? ''}`}>
+      {title}
+      <Button
+        variant="ghost"
+        onClick={onClick}
+        className="text-xs"
+        size='sm'
+      >
+        <ArrowDownUp className="max-w-[12px] max-h-[12px]" />
+      </Button>
+    </div>
+  )
 }
 
 
 
 const RemoveItem = ({
   row,
-  table,
   recordType,
 }: {
   row: Row<Product>;
@@ -184,16 +183,16 @@ const DisableItem = ({
               const item = row.original
               console.log(`Disabling ${recordType} id: ${item.id}`);
               let apiUrl: string;
-              if(recordType === "product"){
+              if (recordType === "product") {
                 apiUrl = "/api/products/disable-product"
-              }else{
+              } else {
                 apiUrl = "/api/products/disable-variant"
               }
 
               const response = await fetch(apiUrl, {
                 method: 'POST',
                 headers: {
-                  'Content-Type' : 'application/json',
+                  'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ id: item.id })
               })
@@ -202,7 +201,7 @@ const DisableItem = ({
                 const errorData = await response.json()
                 throw new Error(errorData.error || 'Network response was not ok')
               }
-              
+
               refetch();
               toast.success("Successfuly disabled")
             }}
@@ -242,18 +241,18 @@ const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> 
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onClick={() => router.replace(`/products/product-entry?id=${products.id}&product-name=${products.product}&model=${products.model}&category=${products.category}&brand=${products.brand}&supplier=${products.supplier}&qty-per-box=${products.qtyPerBox}`) }
+            onClick={() => router.replace(`/products/product-entry?id=${products.id}&product-name=${products.product}&model=${products.model}&category=${products.category}&brand=${products.brand}&supplier=${products.supplier}&qty-per-box=${products.qtyPerBox}`)}
           >
             New old
           </DropdownMenuItem>
           <DrawerTrigger className="flex w-full">
-            <DropdownMenuItem className="flex w-full" 
-              onClick={()=> {
+            <DropdownMenuItem className="flex w-full"
+              onClick={() => {
                 localStorage.setItem("mode", "New Variant")
                 localStorage.removeItem("variantID")
                 localStorage.setItem("productID", String(products.id))
               }}>
-                New
+              New
             </DropdownMenuItem>
           </DrawerTrigger>
           <DropdownMenuItem
@@ -263,8 +262,8 @@ const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> 
           >
             Edit
           </DropdownMenuItem>
-          <DisableItem row={row} table={table} recordType="product"/>
-          <RemoveItem row={row} table={table} recordType="product"/>
+          <DisableItem row={row} table={table} recordType="product" />
+          <RemoveItem row={row} table={table} recordType="product" />
         </DropdownMenuContent>
       </DropdownMenu>
       <DialogWarning apiUrl="/api/products/remove-product" currentPath="/products" onSuccess={() => refetch()}>
@@ -279,7 +278,6 @@ const ActionsCell = ({ row, table }: { row: Row<Product>, table: Table<Product> 
 
 const VariantActionCell = ({ row, table }: { row: Row<Product>, table: Table<Product> }) => {
   const products = row.original;
-  const { refetch } = table.options.meta as { refetch: () => void };
   return (
     <>
       <DropdownMenu>
@@ -293,32 +291,32 @@ const VariantActionCell = ({ row, table }: { row: Row<Product>, table: Table<Pro
           {/* <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator /> */}
           <DrawerTrigger className="flex w-full">
-            <DropdownMenuItem className="flex w-full" 
-              onClick={()=> {
+            <DropdownMenuItem className="flex w-full"
+              onClick={() => {
                 localStorage.setItem("mode", "Add Stock")
                 localStorage.setItem("variantID", String(products.id))
               }}>
-                Add Stock
+              Add Stock
             </DropdownMenuItem>
           </DrawerTrigger>
           <DrawerTrigger className="flex w-full">
-            <DropdownMenuItem className="flex w-full" 
-              onClick={()=> {
+            <DropdownMenuItem className="flex w-full"
+              onClick={() => {
                 localStorage.setItem("mode", "Edit Variant")
                 localStorage.setItem("variantID", String(products.id))
               }}>
-                Edit
+              Edit
             </DropdownMenuItem>
           </DrawerTrigger>
-          <DisableItem row={row} table={table} recordType="variant"/>
+          <DisableItem row={row} table={table} recordType="variant" />
           <DrawerTrigger className="flex w-full">
             <DropdownMenuItem className="flex w-full" variant="destructive"
-              onClick={()=> {
+              onClick={() => {
                 localStorage.setItem("mode", "Remove Stock")
                 localStorage.setItem("stocks", String(products.stock))
                 localStorage.setItem("variantID", String(products.id))
               }}>
-                Remove Stock
+              Remove Stock
             </DropdownMenuItem>
           </DrawerTrigger>
           <RemoveItem row={row} table={table} recordType="variant" />
@@ -354,13 +352,15 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "product",
     header: ({ column }) => {
-      return button({title:'Product',
-        onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Product',
+        onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row, getValue }) => (
-      <div style={{ paddingLeft: `${row.depth}rem` }} className="flex items-center gap-2">
+      <div style={{ paddingLeft: `${row.depth}rem` }} className="flex items-center gap-2 font-medium">
         {getValue() as string}
       </div>
     ),
@@ -388,9 +388,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "value",
     header: ({ column }) => {
-      return button({title:'Value', className:'justify-end', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Value', className: 'justify-end', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -405,9 +407,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "unit",
     header: ({ column }) => {
-      return button({title:'Unit', className:'justify-end', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Unit', className: 'justify-end', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -427,9 +431,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "selling",
     header: ({ column }) => {
-      return button({title:'Selling', className:'justify-end', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Selling', className: 'justify-end', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -449,9 +455,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "stock",
     header: ({ column }) => {
-      return button({title:'Stock',className:'justify-end', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Stock', className: 'justify-end', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
@@ -478,7 +486,7 @@ export const columns: ColumnDef<Product>[] = [
               style: { cursor: 'pointer' },
             }}
           >
-            {row.getIsExpanded() ? <ChevronUp size={12}/> : <ChevronDown size={12}/>}
+            {row.getIsExpanded() ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
         ) : (
           ''

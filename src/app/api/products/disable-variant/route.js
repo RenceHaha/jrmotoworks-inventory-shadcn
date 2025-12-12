@@ -26,10 +26,16 @@ export async function POST(req) {
       [id]
     );
 
+    const activityRecord = {
+      action: 'disable_variant',
+      variant_id: id,
+      product_name: product[0].productName
+    };
+
     await connection.query(
-      'INSERT INTO action_history(description, type) VALUES (?, ?)',
-      [`${product[0].productName} was disabled.`, 'disable_variant']
-    )
+      'INSERT INTO activity_history (record) VALUES (?)',
+      [JSON.stringify(activityRecord)]
+    );
 
     await connection.commit();
     connection.release();

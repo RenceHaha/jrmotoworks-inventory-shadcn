@@ -8,16 +8,14 @@ import {
   Settings2,
   LayoutDashboard,
   Users2,
-  House,
   ClipboardList,
   BookOpen,
   History,
   Package,
-  HistoryIcon,
+  ShoppingCart,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
-import { NavProjects } from "@/components/nav-projects"
 import { NavSecondary } from "@/components/nav-secondary"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -38,8 +36,8 @@ const data = {
   },
   navMain: [
     {
-      title: "Recent Activity",
-      url: "/recent-activity",
+      title: "Activity History",
+      url: "/history",
       icon: History,
     },
     {
@@ -54,14 +52,14 @@ const data = {
       icon: Package,
     },
     {
+      title: "Point of Sale",
+      url: "/pos",
+      icon: ShoppingCart,
+    },
+    {
       title: "Suppliers",
       url: "/supplier",
       icon: Users2,
-    },
-    {
-      title: "History",
-      url: "/history",
-      icon: HistoryIcon,
     },
     {
       title: "Reports",
@@ -104,18 +102,6 @@ const data = {
       icon: Send,
     },
   ],
-  projects: [
-    {
-      name: "Home",
-      url: "#",
-      icon: House,
-    },
-    {
-      name: "Reports",
-      url: "#",
-      icon: ClipboardList,
-    },
-  ],
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -140,7 +126,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavProjects projects={data.projects} />
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
