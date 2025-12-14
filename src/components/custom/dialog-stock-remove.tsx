@@ -38,112 +38,112 @@ const FormSchema = z.object({
 })
 
 type props = {
-    children?: React.ReactNode
-    apiUrl: string
-    currentPath: string,
-    onSuccess?: () => void
+  children?: React.ReactNode
+  apiUrl: string
+  currentPath: string,
+  onSuccess?: () => void
 }
 
-export function DialogStockRemove({children, apiUrl, currentPath, onSuccess} : props) {
+export function DialogStockRemove({ children, apiUrl, currentPath, onSuccess }: props) {
 
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const searchParams = useSearchParams()
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const searchParams = useSearchParams()
 
-    const form = useForm<z.infer<typeof FormSchema>>({
-        resolver: zodResolver(FormSchema),
-        defaultValues: {
-          quantity: 0,
+  const form = useForm<z.infer<typeof FormSchema>>({
+    resolver: zodResolver(FormSchema),
+    defaultValues: {
+      quantity: 0,
+    },
+  })
+
+  async function onSubmit() {
+    try {
+      const formValues = form.getValues();
+      const payload = {
+        ...formValues,
+        id: searchParams.get('id'),
+        quantity: Number(formValues.quantity),
+      };
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-    })
+        body: JSON.stringify(payload),
+      });
 
-    async function onSubmit() {
+      if (!response.ok) {
+        const errorText = await response.text();
         try {
-          const formValues = form.getValues();
-          const payload = {
-            ...formValues,
-            id: searchParams.get('id'),
-            quantity: Number(formValues.quantity),
-          };
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(payload),
-          });
-              
-          if (!response.ok) {
-            const errorText = await response.text();
-            try {
-              const errorData = JSON.parse(errorText);
-              setIsDialogOpen(false);
-              toast.warning(errorData.message)
-              return
-              // throw new Error(errorData.details || errorData.error || 'Network response was not ok');
-            } catch {
-              throw new Error(errorText || 'An unknown error occurred');
-            }
-          }
-
-          toast.success("Stock removed successfully!");
-
-          window.history.replaceState(null, '', currentPath)
-          if(onSuccess){
-            onSuccess()
-          }
-          setIsDialogOpen(false);
-        } catch (error) {
-          if (error instanceof Error) {
-            console.error("Error removing stocks:", error.message);
-            toast.error(error.message);
-          } else {
-            console.error("An unexpected error occurred:", error);
-            toast.error("An unexpected error occurred.");
-          }
-          return;
+          const errorData = JSON.parse(errorText);
+          toast.warning(errorData.message || errorData.error)
+          return
+        } catch {
+          throw new Error(errorText || 'An unknown error occurred');
         }
       }
 
-    return (
-        <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)}>
-                <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <AlertDialogTrigger asChild onClick={() => setIsDialogOpen(true)}>
-                    {children}
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                    <AlertDialogTitle>Remove stocks</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        This will reduce the amount of stock in the inventory.
-                    </AlertDialogDescription>
+      toast.success("Stock removed successfully!");
 
-                    <FormField
-                        control={form.control}
-                        name="quantity"
-                        render={({ field }) => (
-                        <FormItem className='mt-2'>
-                            <FormLabel className='text-xs'>Stock Quantity to Remove<LabelRequired /></FormLabel>
-                                <FormControl>
-                                    <Input 
-                                    placeholder="Number of stocks"
-                                    className='font-light text-xs'
-                                    type="number"
-                                    {...field}
-                                />
-                            </FormControl>
-                        <FormMessage className='text-xs font-light' />
-                        </FormItem>
-                        )}
-                    />
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                    <AlertDialogCancel onClick={() => {window.history.replaceState(null, '', currentPath)}}>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={form.handleSubmit(onSubmit)}>Continue</AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-                </AlertDialog>
-            </form>
-        </Form>
-    )
+      // Reset form and close dialog
+      form.reset();
+      setIsDialogOpen(false);
+      window.history.replaceState(null, '', currentPath)
+
+      if (onSuccess) {
+        onSuccess()
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error("Error removing stocks:", error.message);
+        toast.error(error.message);
+      } else {
+        console.error("An unexpected error occurred:", error);
+        toast.error("An unexpected error occurred.");
+      }
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} modal={false}>
+          <AlertDialogTrigger asChild onClick={() => setIsDialogOpen(true)}>
+            {children}
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remove stocks</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will reduce the amount of stock in the inventory.
+              </AlertDialogDescription>
+
+              <FormField
+                control={form.control}
+                name="quantity"
+                render={({ field }) => (
+                  <FormItem className='mt-2'>
+                    <FormLabel className='text-xs'>Stock Quantity to Remove<LabelRequired /></FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Number of stocks"
+                        className='font-light text-xs'
+                        type="number"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className='text-xs font-light' />
+                  </FormItem>
+                )}
+              />
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel onClick={() => { window.history.replaceState(null, '', currentPath) }}>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={form.handleSubmit(onSubmit)}>Continue</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </form>
+    </Form>
+  )
 }

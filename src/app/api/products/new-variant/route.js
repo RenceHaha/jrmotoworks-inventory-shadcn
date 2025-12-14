@@ -1,7 +1,14 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
 
 export async function POST(req) {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const inventoryUserId = getInventoryUserId(sessionUser);
+
   const body = await req.json();
   const {
     id,
@@ -31,14 +38,14 @@ export async function POST(req) {
 
     let supplierId
     if (supplier) {
-      const [supplierResult] = await connection.query('SELECT * FROM suppliers WHERE name = ?', [supplier])
+      const [supplierResult] = await connection.query('SELECT * FROM suppliers WHERE name = ? AND user_id = ?', [supplier, inventoryUserId])
       if (supplierResult.length > 0) {
         supplierId = supplierResult[0].id
         await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
       } else {
         const [insertSupplier] = await connection.query(
-          "INSERT INTO suppliers(name, location) VALUES (?, 'Not Set')",
-          [supplier]
+          "INSERT INTO suppliers(name, location, user_id) VALUES (?, 'Not Set', ?)",
+          [supplier, inventoryUserId]
         )
         supplierId = insertSupplier.insertId
         await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
@@ -53,12 +60,14 @@ export async function POST(req) {
       variant_id: variant.insertId,
       supplier: supplier || null,
       unit_price: unitPrice,
-      selling_price: sellingPrice
+      selling_price: sellingPrice,
+      actor_id: sessionUser.userId,
+      actor_name: sessionUser.username
     };
 
     await connection.query(
-      'INSERT INTO activity_history (record) VALUES (?)',
-      [JSON.stringify(activityRecord)]
+      'INSERT INTO activity_history (record, user_id) VALUES (?, ?)',
+      [JSON.stringify(activityRecord), inventoryUserId]
     );
 
     await connection.commit();

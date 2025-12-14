@@ -1,5 +1,5 @@
 "use client"
-import React, {useState} from 'react'
+import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import PageTitle from '@/components/compiled-components/page-title'
 import { Card, CardTitle, CardContent } from '@/components/ui/card'
@@ -49,9 +49,7 @@ const FormSchema = z.object({
     }),
   supplier: z
     .string()
-    .min(1, {
-      message: "Supplier can't be empty.",
-    }),
+    .optional(),
   description: z
     .string()
     .max(160, {
@@ -131,7 +129,7 @@ const NewProduct = () => {
       partialQuantity: 0,
     },
   })
-  
+
   async function onSubmit(data: z.infer<typeof FormSchema>) {
     toast("You submitted the following values", {
       description: (
@@ -140,65 +138,64 @@ const NewProduct = () => {
         </pre>
       ),
     })
-    const { 
-      productName, 
-      brand, 
+    const {
+      productName,
+      brand,
       category,
-      supplier, 
-      unitPrice, 
-      sellingPrice, 
-      } = form.getValues()
-      if (!productName || !brand || !category || !supplier || !unitPrice ||
-          !sellingPrice) { 
+      unitPrice,
+      sellingPrice,
+    } = form.getValues()
+    if (!productName || !brand || !category || !unitPrice ||
+      !sellingPrice) {
       toast.error("Please fill in all required fields.")
-        return
-      }
-                console.log(form.getValues())
-                try {
-                  const formValues = form.getValues();
-                  const payload = {
-                    ...formValues,
-                    supplier: formValues.supplier,
-                    unitPrice: Number(formValues.unitPrice),
-                    sellingPrice: Number(formValues.sellingPrice),
-                    qtyPerBox: Number(formValues.quantityPerBox),
-                    boxQty: Number(formValues.boxQuantity) || 0,
-                    partialQty: Number(formValues.partialQuantity) || 0,
-                    otherTerm: JSON.stringify(otherTerms.map(term => term.text)),
-                  };
-          
-                  const response = await fetch('/api/products/add-product', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(payload),
-                  });
-          
-                  if (!response.ok) {
-                    const errorText = await response.text();
-                    try {
-                      const errorData = JSON.parse(errorText);
-                      throw new Error(errorData.details || errorData.error || 'Network response was not ok');
-                    } catch {
-                      throw new Error(errorText || 'An unknown error occurred');
-                    }
-                  }
-                  
-                  
-                  toast.success("Product saved successfully!");
-                  router.replace('/products')
+      return
+    }
+    console.log(form.getValues())
+    try {
+      const formValues = form.getValues();
+      const payload = {
+        ...formValues,
+        supplier: formValues.supplier,
+        unitPrice: Number(formValues.unitPrice),
+        sellingPrice: Number(formValues.sellingPrice),
+        qtyPerBox: Number(formValues.quantityPerBox),
+        boxQty: Number(formValues.boxQuantity) || 0,
+        partialQty: Number(formValues.partialQuantity) || 0,
+        otherTerm: JSON.stringify(otherTerms.map(term => term.text)),
+      };
 
-                } catch (error) {
-                  if (error instanceof Error) {
-                    console.error("Error saving product:", error.message);
-                    toast.error(error.message);
-                  } else {
-                    console.error("An unexpected error occurred:", error);
-                    toast.error("An unexpected error occurred.");
-                  }
-                  return;
-                }
+      const response = await fetch('/api/products/add-product', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        try {
+          const errorData = JSON.parse(errorText);
+          throw new Error(errorData.details || errorData.error || 'Network response was not ok');
+        } catch {
+          throw new Error(errorText || 'An unknown error occurred');
+        }
+      }
+
+
+      toast.success("Product saved successfully!");
+      router.replace('/products')
+
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error("Error saving product:", error.message);
+        toast.error(error.message);
+      } else {
+        console.error("An unexpected error occurred:", error);
+        toast.error("An unexpected error occurred.");
+      }
+      return;
+    }
   }
   return (
     <Form {...form}>
@@ -222,148 +219,148 @@ const NewProduct = () => {
             <Card className='w-full'>
               <CardContent className='flex flex-col gap-4'>
                 <CardTitle>General Information</CardTitle>
+                <FormField
+                  control={form.control}
+                  name="productName"
+                  render={({ field }) => (
+                    <FormItem className='mt-2'>
+                      <FormLabel className='text-xs'>Product Name<LabelRequired /></FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Name of the product"
+                          className='font-light text-xs'
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage className='text-xs font-light' />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="model"
+                  render={({ field }) => (
+                    <FormItem className='mt-2'>
+                      <FormLabel className='text-xs'>Motor Model</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Model of the motor"
+                          className='font-light text-xs'
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage className='text-xs font-light' />
+                    </FormItem>
+                  )}
+                />
+                <div className='flex flex-wrap gap-4'>
                   <FormField
                     control={form.control}
-                    name="productName"
+                    name="brand"
                     render={({ field }) => (
-                      <FormItem className='mt-2'>
-                        <FormLabel className='text-xs'>Product Name<LabelRequired /></FormLabel>
+                      <FormItem>
+                        <div className='flex items-center justify-between'>
+                          <FormLabel className='text-xs'>Brand<LabelRequired /></FormLabel>
+                          <Switch id="brand-switch"
+                            onCheckedChange={() => { setBrandName(prev => !prev) }} />
+                        </div>
                         <FormControl>
-                          <Input 
-                            placeholder="Name of the product"
-                            className='font-light text-xs'
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage className='text-xs font-light' />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="model"
-                    render={({ field }) => (
-                      <FormItem className='mt-2'>
-                        <FormLabel className='text-xs'>Motor Model</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="Model of the motor"
-                            className='font-light text-xs'
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage className='text-xs font-light' />
-                      </FormItem>
-                    )}
-                  />
-                  <div className='flex flex-wrap gap-4'>
-                    <FormField
-                      control={form.control}
-                      name="brand"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className='flex items-center justify-between'>
-                            <FormLabel className='text-xs'>Brand<LabelRequired /></FormLabel>
-                            <Switch id="brand-switch"
-                            onCheckedChange={() => { setBrandName(prev => !prev)}}/>
-                          </div>
-                          <FormControl>
-                            {!brandName ?
-                              <CustomCombobox
+                          {!brandName ?
+                            <CustomCombobox
                               apiEndpoint="/api/combo/brands"
                               fieldLabel="brand"
                               value={field.value}
                               onChange={field.onChange}
                             /> :
-                              <Input
-                                placeholder="Name of the brand"
-                                className="resize-none text-xs font-light"
-                                {...field}
-                              />}
-                          </FormControl>
-                          <FormMessage className='text-xs font-light'/>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="category"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className='flex items-center justify-between'>
-                            <FormLabel className='text-xs'>Category<LabelRequired /></FormLabel>
-                          </div>
-                          <FormControl>
-                            <CustomCombobox
-                              data={productCategory}
-                              fieldLabel="category"
-                              value={field.value}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light'/>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="supplier"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs'>Supplier<LabelRequired /></FormLabel>
-                          <FormControl>
-                            <CustomCombobox
-                              apiEndpoint="/api/combo/suppliers"
-                              fieldLabel="supplier"
-                              value={field.value}
-                              onChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light'/>
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                            <Input
+                              placeholder="Name of the brand"
+                              className="resize-none text-xs font-light"
+                              {...field}
+                            />}
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )}
+                  />
                   <FormField
                     control={form.control}
-                    name="description"
+                    name="category"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className='text-xs'>Product Description</FormLabel>
+                        <div className='flex items-center justify-between'>
+                          <FormLabel className='text-xs'>Category<LabelRequired /></FormLabel>
+                        </div>
                         <FormControl>
-                          <Textarea
-                            placeholder="Description about the product"
+                          <CustomCombobox
+                            data={productCategory}
+                            fieldLabel="category"
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="supplier"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className='text-xs'>Supplier</FormLabel>
+                        <FormControl>
+                          <CustomCombobox
+                            apiEndpoint="/api/combo/suppliers"
+                            fieldLabel="supplier"
+                            value={field.value || ''}
+                            onChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className='text-xs'>Product Description</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Description about the product"
+                          className="resize-none text-xs font-light"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage className='text-xs font-light' />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex items-center space-x-2">
+                  <Label className='text-xs' htmlFor="customer-switch">For specific customer</Label>
+                  <Switch id="customer-switch"
+                    onCheckedChange={() => { setIsSpecific(prev => !prev) }} />
+                </div>
+                {isSpecific ?
+                  <FormField
+                    control={form.control}
+                    name="customer"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className='text-xs'>Customer<LabelRequired /></FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Name of the customer"
                             className="resize-none text-xs font-light"
                             {...field}
                           />
                         </FormControl>
-                        <FormMessage className='text-xs font-light'/>
+                        <FormMessage className='text-xs font-light' />
                       </FormItem>
                     )}
-                  />
-                  <div className="flex items-center space-x-2">
-                    <Label className='text-xs' htmlFor="customer-switch">For specific customer</Label>
-                    <Switch id="customer-switch" 
-                      onCheckedChange={() => { setIsSpecific(prev => !prev)}}/>
-                  </div>
-                  {isSpecific?
-                    <FormField
-                      control={form.control}
-                      name="customer"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs'>Customer<LabelRequired /></FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Name of the customer"
-                              className="resize-none text-xs font-light"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light'/>
-                        </FormItem>
-                      )}
-                    /> : <></>}
+                  /> : <></>}
               </CardContent>
             </Card>
           </div>
@@ -373,60 +370,60 @@ const NewProduct = () => {
             <Card className='w-full'>
               <CardContent className='flex flex-col gap-4'>
                 <CardTitle>Pricing and Quantity</CardTitle>
-                  <div className="grid grid-cols-1 lg:grid-cols-3 space-x-2 mt-2">
-                    <FormField
-                      control={form.control}
-                      name="unitPrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs'>Unit Price<LabelRequired /></FormLabel>
-                          <FormControl>
-                            <CustomInputCurrency
-                              placeholder="0.00"
-                              className='font-light text-xs'
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light'/>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="sellingPrice"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs'>Selling Price<LabelRequired /></FormLabel>
-                          <FormControl>
-                            <CustomInputCurrency 
-                              placeholder="0.00"
-                              className='font-light text-xs'
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light' />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="quantityPerBox"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className='text-xs'>Quantity Per Box<LabelRequired /></FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="0"
-                              type='number'
-                              className='font-light text-xs'
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage className='text-xs font-light' />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                <div className="grid grid-cols-1 lg:grid-cols-3 space-x-2 mt-2">
+                  <FormField
+                    control={form.control}
+                    name="unitPrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className='text-xs'>Unit Price<LabelRequired /></FormLabel>
+                        <FormControl>
+                          <CustomInputCurrency
+                            placeholder="0.00"
+                            className='font-light text-xs'
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="sellingPrice"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className='text-xs'>Selling Price<LabelRequired /></FormLabel>
+                        <FormControl>
+                          <CustomInputCurrency
+                            placeholder="0.00"
+                            className='font-light text-xs'
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="quantityPerBox"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className='text-xs'>Quantity Per Box<LabelRequired /></FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="0"
+                            type='number'
+                            className='font-light text-xs'
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -444,12 +441,12 @@ const NewProduct = () => {
                     <FormItem>
                       <FormLabel className='text-xs'>No. of Box</FormLabel>
                       <FormControl>
-                        <Input 
-                              placeholder="0"
-                              type='number'
-                              className='font-light text-xs'
-                              {...field}
-                            />
+                        <Input
+                          placeholder="0"
+                          type='number'
+                          className='font-light text-xs'
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage className='text-xs font-light' />
                     </FormItem>
@@ -462,12 +459,12 @@ const NewProduct = () => {
                     <FormItem>
                       <FormLabel className='text-xs'>Partial</FormLabel>
                       <FormControl>
-                        <Input 
-                              placeholder="0"
-                              type='number'
-                              className='font-light text-xs'
-                              {...field}
-                            />
+                        <Input
+                          placeholder="0"
+                          type='number'
+                          className='font-light text-xs'
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage className='text-xs font-light' />
                     </FormItem>

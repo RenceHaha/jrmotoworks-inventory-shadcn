@@ -16,9 +16,19 @@ export async function POST(request: Request) {
 
         const connection = await createConnection();
         const [rows] = await connection.query(
-            "SELECT id, username, role, password FROM users WHERE username = ?",
+            `SELECT id, username, email, role, password, profile_image, parent_id, is_active 
+       FROM users WHERE username = ?`,
             [username]
-        ) as [Array<{ id: number; username: string; role: string; password: string }>, unknown];
+        ) as [Array<{
+            id: number;
+            username: string;
+            email: string | null;
+            role: string;
+            password: string;
+            profile_image: string | null;
+            parent_id: number | null;
+            is_active: number | null;
+        }>, unknown];
 
         if (rows.length === 0) {
             return NextResponse.json(
@@ -28,6 +38,14 @@ export async function POST(request: Request) {
         }
 
         const user = rows[0];
+
+        // Check if user is active
+        if (user.is_active === 0) {
+            return NextResponse.json(
+                { error: "Your account has been deactivated. Please contact your manager." },
+                { status: 403 }
+            );
+        }
 
         // Compare password with bcrypt
         const isValidPassword = await bcrypt.compare(password, user.password);
@@ -39,11 +57,21 @@ export async function POST(request: Request) {
             );
         }
 
-        // Create session data
+        // For staff users, the inventoryUserId is their parent's (manager's) ID
+        // This allows staff to access the manager's inventory data
+        const inventoryUserId = user.role === "staff" && user.parent_id
+            ? user.parent_id
+            : user.id;
+
+        // Create session data with all user info
         const sessionData = {
             userId: user.id,
             username: user.username,
+            email: user.email,
             role: user.role,
+            profileImage: user.profile_image,
+            parentId: user.parent_id,
+            inventoryUserId: inventoryUserId, // Use this for data queries
         };
 
         // Set session cookie
@@ -61,7 +89,9 @@ export async function POST(request: Request) {
             user: {
                 id: user.id,
                 username: user.username,
+                email: user.email,
                 role: user.role,
+                profileImage: user.profile_image,
             },
         });
     } catch (error) {

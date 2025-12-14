@@ -1,5 +1,6 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
 
 function formatCurrency(value) {
   return `₱${parseFloat(value).toFixed(2)}`;
@@ -11,6 +12,12 @@ function joinChanges(changes) {
 }
 
 export async function POST(req) {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const inventoryUserId = getInventoryUserId(sessionUser);
+
   let connection;
   try {
     connection = await createConnection();
@@ -36,7 +43,7 @@ export async function POST(req) {
     // 2. Get supplier ID
     let supplierId = null;
     if (supplier) {
-      const [rows] = await connection.query('SELECT id FROM suppliers WHERE name = ?', [supplier]);
+      const [rows] = await connection.query('SELECT id FROM suppliers WHERE name = ? AND user_id = ?', [supplier, inventoryUserId]);
       if (rows.length > 0) {
         supplierId = rows[0].id;
       } else {
@@ -84,12 +91,14 @@ export async function POST(req) {
           selling_price: parseFloat(sellingPrice),
           supplier: supplier
         },
-        changes_summary: joinChanges(changes)
+        changes_summary: joinChanges(changes),
+        actor_id: sessionUser.userId,
+        actor_name: sessionUser.username
       };
 
       await connection.query(
-        'INSERT INTO activity_history (record) VALUES (?)',
-        [JSON.stringify(activityRecord)]
+        'INSERT INTO activity_history (record, user_id) VALUES (?, ?)',
+        [JSON.stringify(activityRecord), inventoryUserId]
       );
     }
     connection.release();

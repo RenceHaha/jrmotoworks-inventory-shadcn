@@ -4,12 +4,21 @@ import bcrypt from "bcryptjs";
 
 export async function POST(request: Request) {
     try {
-        const { username, password, role } = await request.json();
+        const { username, email, password, role } = await request.json();
 
         // Validate required fields
-        if (!username || !password) {
+        if (!username || !email || !password) {
             return NextResponse.json(
-                { error: "Username and password are required" },
+                { error: "Username, email, and password are required" },
+                { status: 400 }
+            );
+        }
+
+        // Validate email format
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return NextResponse.json(
+                { error: "Please enter a valid email address" },
                 { status: 400 }
             );
         }
@@ -32,15 +41,15 @@ export async function POST(request: Request) {
 
         const connection = await createConnection();
 
-        // Check if username already exists
+        // Check if username or email already exists
         const [existingUsers] = await connection.query(
-            "SELECT id FROM users WHERE username = ?",
-            [username]
+            "SELECT id FROM users WHERE username = ? OR email = ?",
+            [username, email]
         ) as [Array<{ id: number }>, unknown];
 
         if (existingUsers.length > 0) {
             return NextResponse.json(
-                { error: "Username already exists" },
+                { error: "Username or email already exists" },
                 { status: 409 }
             );
         }
@@ -50,10 +59,10 @@ export async function POST(request: Request) {
         const hashedPassword = await bcrypt.hash(password, saltRounds);
 
         // Insert new user
-        const userRole = role || "staff"; // Default role is staff
+        const userRole = role || "manager"; // Default role is manager for new accounts
         const [result] = await connection.query(
-            "INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-            [username, hashedPassword, userRole]
+            "INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)",
+            [username, email, hashedPassword, userRole]
         ) as [{ insertId: number }, unknown];
 
         return NextResponse.json({
@@ -61,6 +70,7 @@ export async function POST(request: Request) {
             user: {
                 id: result.insertId,
                 username,
+                email,
                 role: userRole,
             },
         });

@@ -5,8 +5,17 @@ import Loader from '../loading'
 import { POSProduct, columns } from './columns'
 import { DataTable } from './data-table'
 
+export interface CartItem {
+    variantId: number
+    productName: string
+    selling: number
+    quantity: number
+    stock: number
+}
+
 const POSPage = () => {
     const [products, setProducts] = useState<POSProduct[] | null>(null)
+    const [cart, setCart] = useState<CartItem[]>([])
 
     const fetchData = async () => {
         const res = await fetch('/api/pos')
@@ -18,6 +27,39 @@ const POSPage = () => {
         fetchData()
     }, [])
 
+    const addToCart = (item: CartItem) => {
+        setCart(prev => {
+            const existing = prev.find(i => i.variantId === item.variantId)
+            if (existing) {
+                // Update quantity if already in cart
+                return prev.map(i =>
+                    i.variantId === item.variantId
+                        ? { ...i, quantity: i.quantity + item.quantity }
+                        : i
+                )
+            }
+            return [...prev, item]
+        })
+    }
+
+    const updateCartQuantity = (variantId: number, quantity: number) => {
+        if (quantity <= 0) {
+            removeFromCart(variantId)
+            return
+        }
+        setCart(prev => prev.map(i =>
+            i.variantId === variantId ? { ...i, quantity } : i
+        ))
+    }
+
+    const removeFromCart = (variantId: number) => {
+        setCart(prev => prev.filter(i => i.variantId !== variantId))
+    }
+
+    const clearCart = () => {
+        setCart([])
+    }
+
     if (!products) return <Loader />
 
     return (
@@ -26,7 +68,16 @@ const POSPage = () => {
                 <PageTitle>Point of Sale</PageTitle>
             </div>
             <div className="container w-full">
-                <DataTable columns={columns} data={products} refetch={fetchData} />
+                <DataTable
+                    columns={columns}
+                    data={products}
+                    refetch={fetchData}
+                    cart={cart}
+                    addToCart={addToCart}
+                    updateCartQuantity={updateCartQuantity}
+                    removeFromCart={removeFromCart}
+                    clearCart={clearCart}
+                />
             </div>
         </>
     )

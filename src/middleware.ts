@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 // Routes that don't require authentication
-const publicRoutes = ["/login", "/register", "/api/auth"];
+const publicRoutes = ["/login", "/register", "/forgot-password", "/reset-password", "/api/auth"];
+
+// Routes that staff can access (staff is limited to POS only)
+const staffAllowedRoutes = ["/pos", "/account", "/settings", "/api/pos", "/api/account", "/api/auth"];
 
 export function middleware(request: NextRequest) {
     const { pathname } = request.nextUrl;
@@ -16,6 +19,11 @@ export function middleware(request: NextRequest) {
         return NextResponse.next();
     }
 
+    // Allow static files (avatars, etc.)
+    if (pathname.startsWith("/avatars/")) {
+        return NextResponse.next();
+    }
+
     // Check for session cookie
     const session = request.cookies.get("session");
 
@@ -26,8 +34,23 @@ export function middleware(request: NextRequest) {
     }
 
     try {
-        // Validate session data exists
-        JSON.parse(session.value);
+        // Validate session data and check role
+        const sessionData = JSON.parse(session.value);
+        const userRole = sessionData.role;
+
+        // If staff user, check if they're trying to access allowed routes
+        if (userRole === "staff") {
+            const isAllowedForStaff = staffAllowedRoutes.some(
+                (route) => pathname === route || pathname.startsWith(route + "/")
+            );
+
+            if (!isAllowedForStaff) {
+                // Redirect staff to POS if trying to access restricted routes
+                const posUrl = new URL("/pos", request.url);
+                return NextResponse.redirect(posUrl);
+            }
+        }
+
         return NextResponse.next();
     } catch {
         // Invalid session, redirect to login

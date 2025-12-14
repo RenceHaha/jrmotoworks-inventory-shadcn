@@ -85,7 +85,7 @@ export function DataTable({
       expanded,
     },
   })
-  
+
   const [category, setCategory] = React.useState("All")
 
   return (
@@ -109,9 +109,9 @@ export function DataTable({
               <DropdownMenuSeparator />
               <DropdownMenuRadioGroup value={category} onValueChange={(category: string) => {
                 setCategory(category)
-                if(category === "All") {
+                if (category === "All") {
                   table.getColumn("category")?.setFilterValue(undefined)
-                }else{
+                } else {
                   table.getColumn("category")?.setFilterValue(category)
                 }
               }}>
@@ -121,11 +121,7 @@ export function DataTable({
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          {/* <Button variant="outline" size='sm' className="text-xs" onClick={() => {
-            console.log("Selected rows", table.getSelectedRowModel().rows)
-            // console.log("Clicked");
-          }}>Print</Button> */}
-          <DataTableViewOptions table={table}/>
+          <DataTableViewOptions table={table} />
         </div>
       </div>
       <div className="rounded-md border mb-2">
@@ -139,9 +135,9 @@ export function DataTable({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   )
                 })}
@@ -173,8 +169,8 @@ export function DataTable({
           </TableBody>
         </Table>
       </div>
-      <DataTablePagination table={table}/>
-      
+      <DataTablePagination table={table} />
+
     </>
   )
 }

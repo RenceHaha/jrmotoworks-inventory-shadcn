@@ -13,13 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import Link from "next/link";
 
 export function RegisterForm({
@@ -28,9 +21,9 @@ export function RegisterForm({
 }: React.ComponentProps<"div">) {
     const router = useRouter();
     const [username, setUsername] = useState("");
+    const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
-    const [role, setRole] = useState("staff");
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
@@ -52,7 +45,7 @@ export function RegisterForm({
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ username, password, role }),
+                body: JSON.stringify({ username, email, password }),
             });
 
             const data = await response.json();
@@ -75,9 +68,9 @@ export function RegisterForm({
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             <Card>
                 <CardHeader className="text-center">
-                    <CardTitle className="text-2xl">Create Account</CardTitle>
+                    <CardTitle className="text-2xl">Create Your Account</CardTitle>
                     <CardDescription>
-                        Register a new user for the inventory system
+                        Start managing your inventory today
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -93,7 +86,7 @@ export function RegisterForm({
                                 <Input
                                     id="username"
                                     type="text"
-                                    placeholder="Enter username"
+                                    placeholder="Choose a username"
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
                                     required
@@ -102,11 +95,23 @@ export function RegisterForm({
                                 />
                             </div>
                             <div className="grid gap-2">
+                                <Label htmlFor="email">Email</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    placeholder="Enter your email address"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    required
+                                    disabled={isLoading}
+                                />
+                            </div>
+                            <div className="grid gap-2">
                                 <Label htmlFor="password">Password</Label>
                                 <Input
                                     id="password"
                                     type="password"
-                                    placeholder="Enter password"
+                                    placeholder="Create a password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
@@ -119,25 +124,13 @@ export function RegisterForm({
                                 <Input
                                     id="confirmPassword"
                                     type="password"
-                                    placeholder="Confirm password"
+                                    placeholder="Confirm your password"
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     required
                                     disabled={isLoading}
                                     minLength={6}
                                 />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="role">Role</Label>
-                                <Select value={role} onValueChange={setRole} disabled={isLoading}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a role" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="staff">Staff</SelectItem>
-                                        <SelectItem value="manager">Manager</SelectItem>
-                                    </SelectContent>
-                                </Select>
                             </div>
                             <Button type="submit" className="w-full" disabled={isLoading}>
                                 {isLoading ? "Creating account..." : "Create Account"}

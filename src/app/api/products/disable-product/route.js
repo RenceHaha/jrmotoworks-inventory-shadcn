@@ -1,7 +1,14 @@
 import { createConnection } from '@/lib/db';
 import { NextResponse } from 'next/server';
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
 
 export async function POST(req) {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const inventoryUserId = getInventoryUserId(sessionUser);
+
   const body = await req.json();
   const {
     id,
@@ -29,12 +36,14 @@ export async function POST(req) {
     const activityRecord = {
       action: 'disable_product',
       product_id: id,
-      product_name: product[0].productName
+      product_name: product[0].productName,
+      actor_id: sessionUser.userId,
+      actor_name: sessionUser.username
     };
 
     await connection.query(
-      'INSERT INTO activity_history (record) VALUES (?)',
-      [JSON.stringify(activityRecord)]
+      'INSERT INTO activity_history (record, user_id) VALUES (?, ?)',
+      [JSON.stringify(activityRecord), inventoryUserId]
     );
 
     await connection.commit();

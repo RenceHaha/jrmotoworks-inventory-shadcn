@@ -6,9 +6,29 @@ import { Drawer as DrawerPrimitive } from "vaul"
 import { cn } from "@/lib/utils"
 
 function Drawer({
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Root>) {
-  return <DrawerPrimitive.Root data-slot="drawer" {...props} />
+  const handleOpenChange = React.useCallback((open: boolean) => {
+    if (!open) {
+      // Reset body styles when drawer closes to prevent UI lock
+      setTimeout(() => {
+        document.body.style.pointerEvents = '';
+        document.body.style.overflow = '';
+      }, 100);
+    }
+    onOpenChange?.(open);
+  }, [onOpenChange]);
+
+  return (
+    <DrawerPrimitive.Root
+      data-slot="drawer"
+      // Prevent body scroll lock conflicts with nested AlertDialogs
+      preventScrollRestoration
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  )
 }
 
 function DrawerTrigger({

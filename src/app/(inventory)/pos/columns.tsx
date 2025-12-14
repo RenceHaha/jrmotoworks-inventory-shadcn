@@ -2,11 +2,12 @@
 
 import * as React from "react"
 import { ColumnDef, Row, Table } from "@tanstack/react-table"
-import { ChevronDown, ChevronUp, ShoppingCart } from "lucide-react"
+import { ChevronDown, ChevronUp, Plus } from "lucide-react"
 import { ArrowDownUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
+import { CartItem } from "./page"
 
 export type POSProduct = {
     id: number
@@ -48,52 +49,43 @@ const button = ({ title, onClick, className }: {
     )
 }
 
-// Sell action component for variants
-const SellAction = ({ row, table }: { row: Row<POSProduct>, table: Table<POSProduct> }) => {
-    const [qty, setQty] = React.useState<string>("")
-    const [isLoading, setIsLoading] = React.useState(false)
+// Add to Cart action component for variants
+const AddToCartAction = ({ row, table }: { row: Row<POSProduct>, table: Table<POSProduct> }) => {
+    const [qty, setQty] = React.useState<string>("1")
     const product = row.original
-    const { refetch } = table.options.meta as { refetch: () => void }
+    const { addToCart, cart } = table.options.meta as {
+        addToCart: (item: CartItem) => void;
+        cart: CartItem[];
+        refetch: () => void;
+    }
 
-    const handleSell = async () => {
+    // Get current cart quantity for this item
+    const cartItem = cart.find(i => i.variantId === product.id)
+    const cartQty = cartItem?.quantity || 0
+    const availableStock = product.stock - cartQty
+
+    const handleAddToCart = () => {
         const quantity = parseInt(qty)
         if (isNaN(quantity) || quantity <= 0) {
             toast.error("Please enter a valid quantity")
             return
         }
 
-        if (quantity > product.stock) {
-            toast.error("Insufficient stock available")
+        if (quantity > availableStock) {
+            toast.error(`Only ${availableStock} available (${cartQty} already in cart)`)
             return
         }
 
-        setIsLoading(true)
-        try {
-            const response = await fetch('/api/pos', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    variant_id: product.id,
-                    selling_price: product.selling,
-                    sold_qty: quantity
-                })
-            })
+        addToCart({
+            variantId: product.id,
+            productName: product.product,
+            selling: product.selling,
+            quantity: quantity,
+            stock: product.stock
+        })
 
-            if (!response.ok) {
-                const errorData = await response.json()
-                throw new Error(errorData.error || 'Failed to record sale')
-            }
-
-            toast.success(`Sold ${quantity} unit(s) of ${product.product}`)
-            setQty("")
-            refetch()
-        } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Failed to record sale')
-        } finally {
-            setIsLoading(false)
-        }
+        toast.success(`Added ${quantity}x ${product.product} to cart`)
+        setQty("1")
     }
 
     return (
@@ -101,22 +93,27 @@ const SellAction = ({ row, table }: { row: Row<POSProduct>, table: Table<POSProd
             <Input
                 type="number"
                 min="1"
-                max={product.stock}
+                max={availableStock}
                 placeholder="Qty"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
                 className="w-16 h-8 text-xs"
-                disabled={product.stock <= 0}
+                disabled={availableStock <= 0}
             />
             <Button
                 size="sm"
                 className="h-8 text-xs"
-                onClick={handleSell}
-                disabled={isLoading || product.stock <= 0 || !qty}
+                onClick={handleAddToCart}
+                disabled={availableStock <= 0 || !qty}
             >
-                <ShoppingCart className="h-3 w-3 mr-1" />
-                Sell
+                <Plus className="h-3 w-3 mr-1" />
+                Add
             </Button>
+            {cartQty > 0 && (
+                <span className="text-xs text-muted-foreground">
+                    ({cartQty} in cart)
+                </span>
+            )}
         </div>
     )
 }
@@ -219,8 +216,8 @@ export const columns: ColumnDef<POSProduct>[] = [
                         </button>
                     ) : null
                 ) : (
-                    // Variant row - show sell action
-                    <SellAction row={row} table={table} />
+                    // Variant row - show add to cart action
+                    <AddToCartAction row={row} table={table} />
                 )}
             </div>
         ),

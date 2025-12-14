@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 11, 2025 at 05:20 PM
+-- Generation Time: Dec 12, 2025 at 07:31 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -181,17 +181,48 @@ INSERT INTO `action_history` (`id`, `description`, `type`, `date`) VALUES
 CREATE TABLE `activity_history` (
   `id` int(11) NOT NULL,
   `record` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`record`)),
-  `date` datetime NOT NULL DEFAULT current_timestamp()
+  `date` datetime NOT NULL DEFAULT current_timestamp(),
+  `user_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `activity_history`
 --
 
-INSERT INTO `activity_history` (`id`, `record`, `date`) VALUES
-(1, '{\r\n  \"action\": \"add_product\",\r\n  \"product_id\": 1,\r\n  \"product_name\": \"Sample Product\",\r\n  \"qty_per_box\": 12,\r\n  \"category\": \"Sample Category\",\r\n  \"model\": \"Sample Model\",\r\n  \"brand\": \"Sample Brand\",\r\n  \"description\": \"This is a sample product description.\",\r\n  \"other_terms\": \"Sample other terms.\",\r\n  \"variant_details\": {\r\n    \"variant_id\": 1,\r\n    \"supplier_id\": 1,\r\n    \"supplier_name\": \"Sample Supplier\",\r\n    \"selling_price\": 19.99,\r\n    \"unit_price\": 10.00,\r\n    \"stock_log_id\": 1\r\n  }\r\n}', '2025-08-14 16:57:46'),
-(2, '{\"action\":\"add_product\",\"product_id\":3,\"product_name\":\"Bearing 6303\",\"qty_per_box\":10,\"category\":\"Parts\",\"brand\":\"Castrol\",\"other_terms\":\"[]\",\"variant_details\":{\"variant_id\":15,\"supplier_id\":1,\"supplier_name\":\"AutoSupplier Inc.\",\"selling_price\":150,\"unit_price\":430,\"stock_log_id\":25}}', '2025-08-15 19:08:34'),
-(3, '{\"action\":\"add_product\",\"product_id\":4,\"product_name\":\"Air filter mushroom\",\"category\":\"Parts\",\"brand\":\"Honda\",\"other_terms\":\"[]\",\"variant_details\":{\"variant_id\":17,\"supplier_id\":2,\"supplier_name\":\"PartsHub PH\",\"selling_price\":150,\"unit_price\":65,\"stock_log_id\":28}}', '2025-08-17 06:34:30');
+INSERT INTO `activity_history` (`id`, `record`, `date`, `user_id`) VALUES
+(1, '{\n  \"action\": \"add_product\",\n  \"product_id\": 1,\n  \"product_name\": \"Sample Product\",\n  \"qty_per_box\": 12,\n  \"category\": \"Sample Category\",\n  \"model\": \"Sample Model\",\n  \"brand\": \"Sample Brand\",\n  \"description\": \"This is a sample product description.\",\n  \"other_terms\": \"Sample other terms.\",\n  \"variant_details\": {\n    \"variant_id\": 1,\n    \"supplier_id\": 1,\n    \"supplier_name\": \"Sample Supplier\",\n    \"selling_price\": 19.99,\n    \"unit_price\": 10.00,\n    \"stock_log_id\": 1\n  }\n}', '2025-08-14 16:57:46', 1),
+(2, '{\"action\":\"add_product\",\"product_id\":3,\"product_name\":\"Bearing 6303\",\"qty_per_box\":10,\"category\":\"Parts\",\"brand\":\"Castrol\",\"other_terms\":\"[]\",\"variant_details\":{\"variant_id\":15,\"supplier_id\":1,\"supplier_name\":\"AutoSupplier Inc.\",\"selling_price\":150,\"unit_price\":430,\"stock_log_id\":25}}', '2025-08-15 19:08:34', 1),
+(3, '{\"action\":\"add_product\",\"product_id\":4,\"product_name\":\"Air filter mushroom\",\"category\":\"Parts\",\"brand\":\"Honda\",\"other_terms\":\"[]\",\"variant_details\":{\"variant_id\":17,\"supplier_id\":2,\"supplier_name\":\"PartsHub PH\",\"selling_price\":150,\"unit_price\":65,\"stock_log_id\":28}}', '2025-08-17 06:34:30', 1),
+(4, '{\"action\":\"add_stock\",\"product_id\":2,\"product_name\":\"Product 1\",\"variant_id\":\"14\",\"quantity_added\":6,\"supplier\":\"PartsHub PH\",\"unit_price\":\"252.01\",\"selling_price\":\"40.01\"}', '2025-12-12 02:35:45', 1),
+(5, '{\"action\":\"edit_variant\",\"variant_id\":\"14\",\"product_name\":\"Product 1\",\"old_values\":{\"unit_price\":252.01,\"selling_price\":40.01,\"supplier\":\"PartsHub PH\"},\"new_values\":{\"unit_price\":252,\"selling_price\":40,\"supplier\":\"PartsHub PH\"},\"changes_summary\":\"unit price from ₱252.01 to ₱252.00 and selling price from ₱40.01 to ₱40.00\"}', '2025-12-12 11:06:11', 1),
+(6, '{\"action\":\"add_product\",\"product_id\":5,\"product_name\":\"Product 1\",\"qty_per_box\":12,\"category\":\"Oils\",\"model\":\"Mio i\",\"brand\":\"Honda\",\"other_terms\":\"[]\",\"variant_details\":{\"variant_id\":51,\"supplier_id\":null,\"supplier_name\":\"\",\"selling_price\":20,\"unit_price\":10,\"stock_log_id\":123}}', '2025-12-12 11:58:13', 3),
+(7, '{\"action\":\"remove_stock\",\"variant_id\":\"51\",\"product_name\":\"Product 1\",\"quantity_removed\":3}', '2025-12-12 11:59:14', NULL),
+(8, '{\"action\":\"record_sale\",\"variant_id\":15,\"product_name\":\"Bearing 6303\",\"quantity_sold\":2,\"selling_price\":\"150.00\",\"total_amount\":300}', '2025-12-12 12:01:53', 1),
+(9, '{\"action\":\"record_sale\",\"variant_id\":14,\"product_name\":\"Product 1\",\"quantity_sold\":1,\"selling_price\":\"40.00\",\"total_amount\":40}', '2025-12-12 12:02:50', 1),
+(10, '{\"action\":\"add_stock\",\"product_id\":2,\"product_name\":\"Product 1\",\"variant_id\":\"14\",\"quantity_added\":1,\"supplier\":\"PartsHub PH\",\"unit_price\":\"252.00\",\"selling_price\":\"40.00\"}', '2025-12-12 12:25:50', 1),
+(11, '{\"action\":\"remove_stock\",\"variant_id\":\"14\",\"product_name\":\"Product 1\",\"quantity_removed\":1}', '2025-12-12 13:41:00', NULL),
+(12, '{\"action\":\"record_sale\",\"variant_id\":15,\"product_name\":\"Bearing 6303\",\"quantity_sold\":1,\"selling_price\":\"150.00\",\"total_amount\":150}', '2025-12-12 14:04:14', 1),
+(13, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":6,\"price\":\"155.00\",\"subtotal\":930},{\"product\":\"Product 1\",\"qty\":2,\"price\":\"40.00\",\"subtotal\":80}],\"total_amount\":1010,\"item_count\":8}', '2025-12-12 14:21:35', 1),
+(14, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Product 1\",\"qty\":1,\"price\":\"40.00\",\"subtotal\":40}],\"total_amount\":40,\"item_count\":1}', '2025-12-12 14:33:22', 1),
+(15, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"155.00\",\"subtotal\":155},{\"product\":\"Product 1\",\"qty\":1,\"price\":\"40.00\",\"subtotal\":40}],\"total_amount\":195,\"item_count\":2}', '2025-12-12 14:33:32', 1),
+(16, '{\"action\":\"add_stock\",\"product_id\":3,\"product_name\":\"Bearing 6303\",\"variant_id\":\"15\",\"quantity_added\":10,\"supplier\":\"AutoSupplier Inc.\",\"unit_price\":\"430.00\",\"selling_price\":\"150.00\"}', '2025-12-12 14:39:28', 1),
+(17, '{\"action\":\"remove_stock\",\"variant_id\":\"15\",\"product_name\":\"Bearing 6303\",\"quantity_removed\":1}', '2025-12-12 14:40:16', NULL),
+(18, '{\"action\":\"remove_stock\",\"variant_id\":\"15\",\"product_name\":\"Bearing 6303\",\"quantity_removed\":1}', '2025-12-12 14:40:17', NULL),
+(19, '{\"action\":\"remove_stock\",\"variant_id\":\"15\",\"product_name\":\"Bearing 6303\",\"quantity_removed\":1}', '2025-12-12 14:46:01', 1),
+(20, '{\"action\":\"remove_stock\",\"variant_id\":\"15\",\"product_name\":\"Bearing 6303\",\"quantity_removed\":1}', '2025-12-12 14:53:44', 1),
+(21, '{\"action\":\"remove_stock\",\"variant_id\":\"15\",\"product_name\":\"Bearing 6303\",\"quantity_removed\":1}', '2025-12-12 14:56:03', 1),
+(22, '{\"action\":\"remove_stock\",\"variant_id\":\"14\",\"product_name\":\"Product 1\",\"quantity_removed\":\"1\"}', '2025-12-12 15:12:42', 1),
+(23, '{\"action\":\"remove_stock\",\"variant_id\":\"14\",\"product_name\":\"Product 1\",\"quantity_removed\":\"1\"}', '2025-12-12 15:15:38', 1),
+(24, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"150.00\",\"subtotal\":150}],\"total_amount\":150,\"item_count\":1}', '2025-12-13 00:05:16', 1),
+(25, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"150.00\",\"subtotal\":150}],\"total_amount\":150,\"item_count\":1}', '2025-12-13 00:07:44', 1),
+(26, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"150.00\",\"subtotal\":150}],\"total_amount\":150,\"item_count\":1}', '2025-12-13 00:16:14', 1),
+(27, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"150.00\",\"subtotal\":150}],\"total_amount\":150,\"item_count\":1}', '2025-12-13 00:23:22', 1),
+(28, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"150.00\",\"subtotal\":150}],\"total_amount\":150,\"item_count\":1}', '2025-12-13 00:38:32', 1),
+(29, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":2,\"price\":\"150.00\",\"subtotal\":300}],\"total_amount\":300,\"item_count\":2}', '2025-12-13 01:12:26', 1),
+(30, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":2,\"price\":\"150.00\",\"subtotal\":300},{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"155.00\",\"subtotal\":155}],\"total_amount\":455,\"item_count\":3}', '2025-12-13 01:22:26', 1),
+(31, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"150.00\",\"subtotal\":150},{\"product\":\"Bearing 6303\",\"qty\":1,\"price\":\"155.00\",\"subtotal\":155}],\"total_amount\":305,\"item_count\":2}', '2025-12-13 01:46:39', 1),
+(32, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Product 1\",\"qty\":1,\"price\":\"40.00\",\"subtotal\":40}],\"total_amount\":40,\"item_count\":1}', '2025-12-13 01:49:01', 1),
+(33, '{\"action\":\"checkout\",\"items\":[{\"product\":\"Product 1\",\"qty\":1,\"price\":\"40.00\",\"subtotal\":40}],\"total_amount\":40,\"item_count\":1}', '2025-12-13 02:20:50', 1);
 
 -- --------------------------------------------------------
 
@@ -201,19 +232,21 @@ INSERT INTO `activity_history` (`id`, `record`, `date`) VALUES
 
 CREATE TABLE `brands` (
   `id` int(11) NOT NULL,
-  `name` varchar(255) NOT NULL
+  `name` varchar(255) NOT NULL,
+  `user_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `brands`
 --
 
-INSERT INTO `brands` (`id`, `name`) VALUES
-(1, 'Castrol'),
-(2, 'Toyota'),
-(3, 'Shell'),
-(4, 'Honda'),
-(5, 'Mobil');
+INSERT INTO `brands` (`id`, `name`, `user_id`) VALUES
+(1, 'Castrol', 1),
+(2, 'Toyota', 1),
+(3, 'Shell', 1),
+(4, 'Honda', 1),
+(5, 'Mobil', 1),
+(6, 'Honda', 3);
 
 -- --------------------------------------------------------
 
@@ -225,6 +258,31 @@ CREATE TABLE `current_stock` (
 `variant_id` int(11)
 ,`stock` decimal(34,0)
 );
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `notifications`
+--
+
+CREATE TABLE `notifications` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `type` varchar(50) DEFAULT NULL,
+  `actor_name` varchar(100) DEFAULT NULL,
+  `is_read` tinyint(1) DEFAULT 0,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `activity_id` int(11) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `notifications`
+--
+
+INSERT INTO `notifications` (`id`, `user_id`, `type`, `actor_name`, `is_read`, `created_at`, `activity_id`) VALUES
+(11, 1, 'sale', 'staff1', 1, '2025-12-13 01:46:39', 31),
+(12, 1, 'sale', 'staff1', 1, '2025-12-13 01:49:02', 32),
+(13, 1, 'sale', 'staff1', 0, '2025-12-13 02:20:50', 33);
 
 -- --------------------------------------------------------
 
@@ -243,17 +301,19 @@ CREATE TABLE `products` (
   `other_terms` text DEFAULT NULL,
   `is_active` tinyint(1) DEFAULT 1,
   `created_at` datetime DEFAULT current_timestamp(),
-  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `user_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `products`
 --
 
-INSERT INTO `products` (`id`, `name`, `qty_per_box`, `brand_id`, `category`, `description`, `model`, `other_terms`, `is_active`, `created_at`, `updated_at`) VALUES
-(2, 'Product 1', 12, 4, 'Oils', NULL, 'Mio i', '[]', 1, '2025-08-13 09:08:08', '2025-08-14 15:01:16'),
-(3, 'Bearing 6303', 10, 1, 'Parts', NULL, NULL, '[]', 1, '2025-08-15 19:08:33', '2025-08-15 19:08:33'),
-(4, 'Air filter mushroom', NULL, NULL, 'Parts', NULL, NULL, '[]', 1, '2025-08-17 06:34:30', '2025-08-31 14:06:50');
+INSERT INTO `products` (`id`, `name`, `qty_per_box`, `brand_id`, `category`, `description`, `model`, `other_terms`, `is_active`, `created_at`, `updated_at`, `user_id`) VALUES
+(2, 'Product 1', 12, 4, 'Oils', NULL, 'Mio i', '[]', 1, '2025-08-13 09:08:08', '2025-12-12 11:49:56', 1),
+(3, 'Bearing 6303', 10, 1, 'Parts', NULL, NULL, '[]', 1, '2025-08-15 19:08:33', '2025-12-12 11:49:56', 1),
+(4, 'Air filter mushroom', NULL, NULL, 'Parts', NULL, NULL, '[]', 1, '2025-08-17 06:34:30', '2025-12-12 11:49:56', 1),
+(5, 'Product 1', 12, 6, 'Oils', NULL, 'Mio i', '[]', 1, '2025-12-12 11:58:13', '2025-12-12 11:58:13', 3);
 
 -- --------------------------------------------------------
 
@@ -277,10 +337,11 @@ CREATE TABLE `product_variants` (
 --
 
 INSERT INTO `product_variants` (`id`, `product_id`, `supplier_id`, `selling_price`, `unit_price`, `is_active`, `created_at`, `updated_at`) VALUES
-(14, 2, 2, 40.01, 252.01, 1, '2025-08-13 09:08:08', '2025-08-31 14:01:21'),
+(14, 2, 2, 40.00, 252.00, 1, '2025-08-13 09:08:08', '2025-12-12 11:06:11'),
 (15, 3, 1, 150.00, 430.00, 1, '2025-08-15 19:08:33', '2025-08-31 13:45:31'),
 (16, 3, 2, 155.00, 450.00, 1, '2025-08-15 19:08:33', '2025-08-15 23:26:28'),
-(17, 4, NULL, 150.00, 65.00, 1, '2025-08-17 06:34:30', '2025-08-31 13:45:59');
+(17, 4, NULL, 150.00, 65.00, 1, '2025-08-17 06:34:30', '2025-08-31 13:45:59'),
+(51, 5, NULL, 20.00, 10.00, 1, '2025-12-12 11:58:13', '2025-12-12 11:58:13');
 
 -- --------------------------------------------------------
 
@@ -306,8 +367,37 @@ CREATE TABLE `sales_log` (
   `variant_id` int(11) NOT NULL,
   `selling_price` double(10,2) NOT NULL,
   `sold_qty` int(11) NOT NULL,
-  `created_at` datetime DEFAULT current_timestamp()
+  `created_at` datetime DEFAULT current_timestamp(),
+  `user_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `sales_log`
+--
+
+INSERT INTO `sales_log` (`id`, `variant_id`, `selling_price`, `sold_qty`, `created_at`, `user_id`) VALUES
+(6, 15, 150.00, 2, '2025-12-12 01:03:55', 1),
+(7, 16, 155.00, 1, '2025-12-12 01:10:27', 1),
+(8, 15, 150.00, 2, '2025-12-12 12:01:53', 1),
+(9, 14, 40.00, 1, '2025-12-12 12:02:50', 1),
+(10, 15, 150.00, 1, '2025-12-12 14:04:14', 1),
+(11, 16, 155.00, 6, '2025-12-12 14:21:35', 1),
+(12, 14, 40.00, 2, '2025-12-12 14:21:35', 1),
+(13, 14, 40.00, 1, '2025-12-12 14:33:22', 1),
+(14, 16, 155.00, 1, '2025-12-12 14:33:32', 1),
+(15, 14, 40.00, 1, '2025-12-12 14:33:32', 1),
+(16, 15, 150.00, 1, '2025-12-13 00:05:16', 1),
+(17, 15, 150.00, 1, '2025-12-13 00:07:44', 1),
+(18, 15, 150.00, 1, '2025-12-13 00:16:14', 1),
+(19, 15, 150.00, 1, '2025-12-13 00:23:22', 1),
+(20, 15, 150.00, 1, '2025-12-13 00:38:32', 1),
+(21, 15, 150.00, 2, '2025-12-13 01:12:26', 1),
+(22, 15, 150.00, 2, '2025-12-13 01:22:26', 1),
+(23, 16, 155.00, 1, '2025-12-13 01:22:26', 1),
+(24, 15, 150.00, 1, '2025-12-13 01:46:39', 1),
+(25, 16, 155.00, 1, '2025-12-13 01:46:39', 1),
+(26, 14, 40.00, 1, '2025-12-13 01:49:01', 1),
+(27, 14, 40.00, 1, '2025-12-13 02:20:50', 1);
 
 -- --------------------------------------------------------
 
@@ -319,16 +409,21 @@ CREATE TABLE `stock_log` (
   `id` int(11) NOT NULL,
   `variant_id` int(11) NOT NULL,
   `quantity` int(11) NOT NULL,
-  `created_at` datetime DEFAULT current_timestamp()
+  `created_at` datetime DEFAULT current_timestamp(),
+  `user_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `stock_log`
 --
 
-INSERT INTO `stock_log` (`id`, `variant_id`, `quantity`, `created_at`) VALUES
-(120, 16, 10, '2025-11-15 07:50:27'),
-(121, 15, 5, '2025-11-15 07:50:38');
+INSERT INTO `stock_log` (`id`, `variant_id`, `quantity`, `created_at`, `user_id`) VALUES
+(120, 16, 10, '2025-11-15 07:50:27', 1),
+(121, 15, 5, '2025-11-15 07:50:38', 1),
+(122, 14, 6, '2025-12-12 02:35:45', 1),
+(123, 51, 12, '2025-12-12 11:58:13', 3),
+(124, 14, 1, '2025-12-12 12:25:50', 1),
+(125, 15, 10, '2025-12-12 14:39:28', 1);
 
 -- --------------------------------------------------------
 
@@ -339,17 +434,35 @@ INSERT INTO `stock_log` (`id`, `variant_id`, `quantity`, `created_at`) VALUES
 CREATE TABLE `suppliers` (
   `id` int(11) NOT NULL,
   `name` varchar(255) NOT NULL,
-  `location` varchar(255) DEFAULT NULL
+  `location` varchar(255) DEFAULT NULL,
+  `user_id` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `suppliers`
 --
 
-INSERT INTO `suppliers` (`id`, `name`, `location`) VALUES
-(1, 'AutoSupplier Inc.', 'Manila'),
-(2, 'PartsHub PH', 'Cebu'),
-(16, 'SS', 'Not Set');
+INSERT INTO `suppliers` (`id`, `name`, `location`, `user_id`) VALUES
+(1, 'AutoSupplier Inc.', 'Manila', 1),
+(2, 'PartsHub PH', 'Cebu', 1),
+(16, 'SS', 'Not Set', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `telegram_queue`
+--
+
+CREATE TABLE `telegram_queue` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `chat_id` varchar(255) NOT NULL,
+  `title` varchar(255) NOT NULL,
+  `message` text NOT NULL,
+  `actor_name` varchar(100) DEFAULT NULL,
+  `status` enum('pending','sent','failed') DEFAULT 'pending',
+  `created_at` datetime DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -360,17 +473,27 @@ INSERT INTO `suppliers` (`id`, `name`, `location`) VALUES
 CREATE TABLE `users` (
   `id` int(11) NOT NULL,
   `username` varchar(255) NOT NULL,
-  `role` varchar(100) DEFAULT NULL
+  `role` enum('manager','staff') DEFAULT 'manager',
+  `password` varchar(255) NOT NULL DEFAULT '',
+  `email` varchar(255) DEFAULT NULL,
+  `profile_image` varchar(255) DEFAULT NULL,
+  `reset_token` varchar(255) DEFAULT NULL,
+  `reset_token_expires` datetime DEFAULT NULL,
+  `created_at` datetime DEFAULT current_timestamp(),
+  `parent_id` int(11) DEFAULT NULL COMMENT 'Manager ID for staff',
+  `is_active` tinyint(1) DEFAULT 1 COMMENT '1=active, 0=deactivated',
+  `telegram_chat_id` varchar(255) DEFAULT NULL,
+  `telegram_enabled` tinyint(1) DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id`, `username`, `role`) VALUES
-(1, 'admin', 'manager'),
-(2, 'johndoe', 'staff'),
-(3, 'janedoe', 'staff');
+INSERT INTO `users` (`id`, `username`, `role`, `password`, `email`, `profile_image`, `reset_token`, `reset_token_expires`, `created_at`, `parent_id`, `is_active`, `telegram_chat_id`, `telegram_enabled`) VALUES
+(1, 'admin', 'manager', '$2b$10$vVUmqmgWL4sKHobI9p7wnOcuUK3k5k3osnJ4u7O6qhIpwMznNLrI6', 'markclarencemarfil@gmail.com', '/avatars/1-1765508908301.jpg', NULL, NULL, '2025-12-12 10:49:28', NULL, 1, '1781633693', 1),
+(2, 'staff1', 'staff', '$2b$10$.OxkB2EiW8GmkN2Rx5Dzder6VhQw6aJj.JskvRu2Sj8N.9LXzp1LS', 'qweghateri@gmail.com', NULL, NULL, NULL, '2025-12-12 11:33:50', 1, 1, NULL, 0),
+(3, 'manager2', 'manager', '$2b$10$49E78mAwYbXWJLg68ig70Ou.X2FPJIavA8Bc9ofB1ST5.9qFVC0ye', 'marfil.markclarence.calisin@gmail.com', NULL, NULL, NULL, '2025-12-12 11:35:08', NULL, 1, NULL, 0);
 
 -- --------------------------------------------------------
 
@@ -402,6 +525,13 @@ ALTER TABLE `activity_history`
 --
 ALTER TABLE `brands`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `notifications`
+--
+ALTER TABLE `notifications`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_activity` (`activity_id`);
 
 --
 -- Indexes for table `products`
@@ -446,10 +576,19 @@ ALTER TABLE `suppliers`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `telegram_queue`
+--
+ALTER TABLE `telegram_queue`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_status` (`status`),
+  ADD KEY `idx_user` (`user_id`);
+
+--
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `parent_id` (`parent_id`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -465,49 +604,61 @@ ALTER TABLE `action_history`
 -- AUTO_INCREMENT for table `activity_history`
 --
 ALTER TABLE `activity_history`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
 --
 -- AUTO_INCREMENT for table `brands`
 --
 ALTER TABLE `brands`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
+-- AUTO_INCREMENT for table `notifications`
+--
+ALTER TABLE `notifications`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT for table `products`
 --
 ALTER TABLE `products`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `product_variants`
 --
 ALTER TABLE `product_variants`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=51;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=52;
 
 --
 -- AUTO_INCREMENT for table `remove_log`
 --
 ALTER TABLE `remove_log`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT for table `sales_log`
 --
 ALTER TABLE `sales_log`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT for table `stock_log`
 --
 ALTER TABLE `stock_log`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=122;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=126;
 
 --
 -- AUTO_INCREMENT for table `suppliers`
 --
 ALTER TABLE `suppliers`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
+
+--
+-- AUTO_INCREMENT for table `telegram_queue`
+--
+ALTER TABLE `telegram_queue`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `users`

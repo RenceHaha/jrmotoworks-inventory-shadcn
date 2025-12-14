@@ -1,11 +1,20 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
+import { createNotification } from "@/lib/notifications";
 
 export const dynamic = 'force-dynamic';
 
-// GET - Fetch all products with variants for POS catalog
+// GET - Fetch all products with variants for POS catalog (filtered by user)
 export async function GET() {
     try {
+        // Get the logged-in user's inventory user ID
+        const sessionUser = await getSessionUser();
+        if (!sessionUser) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        const inventoryUserId = getInventoryUserId(sessionUser);
+
         const connection = await createConnection();
 
         const [rows] = await connection.query(`
@@ -25,9 +34,9 @@ export async function GET() {
       LEFT JOIN brands b ON p.brand_id = b.id
       LEFT JOIN suppliers s ON pv.supplier_id = s.id
       LEFT JOIN current_stock cs ON pv.id = cs.variant_id
-      WHERE p.is_active = 1
+      WHERE p.is_active = 1 AND p.user_id = ?
       ORDER BY p.name, pv.id
-    `);
+    `, [inventoryUserId]);
 
         const productsMap = new Map();
 
@@ -67,79 +76,123 @@ export async function GET() {
     }
 }
 
-// POST - Record a sale transaction
+// POST - Record a cart checkout (multiple items)
 export async function POST(request) {
     try {
-        const body = await request.json();
-        const { variant_id, selling_price, sold_qty } = body;
-
-        // Validate required fields
-        if (!variant_id || !selling_price || !sold_qty) {
-            return NextResponse.json(
-                { error: "Missing required fields: variant_id, selling_price, sold_qty" },
-                { status: 400 }
-            );
+        // Get the logged-in user's inventory user ID
+        const sessionUser = await getSessionUser();
+        if (!sessionUser) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
+        const inventoryUserId = getInventoryUserId(sessionUser);
 
-        if (sold_qty <= 0) {
+        const body = await request.json();
+        const { items } = body;
+
+        // Validate items array
+        if (!items || !Array.isArray(items) || items.length === 0) {
             return NextResponse.json(
-                { error: "Quantity must be greater than 0" },
+                { error: "Cart is empty" },
                 { status: 400 }
             );
         }
 
         const connection = await createConnection();
 
-        // Check available stock
-        const [stockRows] = await connection.query(
-            `SELECT stock FROM current_stock WHERE variant_id = ?`,
-            [variant_id]
-        );
+        // Validate all items have sufficient stock
+        for (const item of items) {
+            const { variant_id, sold_qty } = item;
 
-        if (stockRows.length === 0 || stockRows[0].stock < sold_qty) {
-            await connection.release();
-            return NextResponse.json(
-                { error: "Insufficient stock available" },
-                { status: 400 }
+            if (!variant_id || !sold_qty || sold_qty <= 0) {
+                await connection.release();
+                return NextResponse.json(
+                    { error: "Invalid item in cart" },
+                    { status: 400 }
+                );
+            }
+
+            const [stockRows] = await connection.query(
+                `SELECT cs.stock FROM current_stock cs
+                 JOIN product_variants pv ON cs.variant_id = pv.id
+                 JOIN products p ON pv.product_id = p.id
+                 WHERE cs.variant_id = ? AND p.user_id = ?`,
+                [variant_id, inventoryUserId]
             );
+
+            if (stockRows.length === 0 || stockRows[0].stock < sold_qty) {
+                await connection.release();
+                return NextResponse.json(
+                    { error: `Insufficient stock for ${item.product_name || 'item'}` },
+                    { status: 400 }
+                );
+            }
         }
 
-        // Get product info for activity log
-        const [productInfo] = await connection.query(
-            `SELECT p.name as product_name FROM product_variants pv 
-             JOIN products p ON pv.product_id = p.id 
-             WHERE pv.id = ?`,
-            [variant_id]
-        );
+        // Process all items
+        let totalAmount = 0;
+        let totalItems = 0;
+        const itemDetails = [];
 
-        // Insert into sales_log
-        await connection.query(
-            `INSERT INTO sales_log (variant_id, selling_price, sold_qty) VALUES (?, ?, ?)`,
-            [variant_id, selling_price, sold_qty]
-        );
+        for (const item of items) {
+            const { variant_id, selling_price, sold_qty, product_name } = item;
 
-        // Log the sale in activity_history
+            // Insert into sales_log
+            await connection.query(
+                `INSERT INTO sales_log (variant_id, selling_price, sold_qty, user_id) VALUES (?, ?, ?, ?)`,
+                [variant_id, selling_price, sold_qty, inventoryUserId]
+            );
+
+            totalAmount += selling_price * sold_qty;
+            totalItems += sold_qty;
+            itemDetails.push({
+                product: product_name,
+                qty: sold_qty,
+                price: selling_price,
+                subtotal: selling_price * sold_qty
+            });
+        }
+
+        // Create single activity log entry for the entire transaction
         const activityRecord = {
-            action: 'record_sale',
-            variant_id: variant_id,
-            product_name: productInfo[0]?.product_name || 'Unknown',
-            quantity_sold: sold_qty,
-            selling_price: selling_price,
-            total_amount: selling_price * sold_qty
+            action: 'checkout',
+            items: itemDetails,
+            total_amount: totalAmount,
+            item_count: totalItems,
+            actor_id: sessionUser.userId,
+            actor_name: sessionUser.username
         };
 
-        await connection.query(
-            'INSERT INTO activity_history (record) VALUES (?)',
-            [JSON.stringify(activityRecord)]
+        const [activityResult] = await connection.query(
+            'INSERT INTO activity_history (record, user_id) VALUES (?, ?)',
+            [JSON.stringify(activityRecord), inventoryUserId]
         );
+
+        const activityId = activityResult.insertId;
+
+        // Create notification for manager if user is staff (also sends to Telegram)
+        if (sessionUser.role === "staff" && sessionUser.parentId) {
+            // Build descriptive item list for Telegram
+            const itemSummary = itemDetails.map(item =>
+                `• ${item.qty}x ${item.product} — ₱${item.subtotal.toLocaleString()}`
+            ).join('\n');
+
+            const telegramMessage = `${itemSummary}\n\n💰 Total: ₱${totalAmount.toLocaleString()}`;
+
+            await createNotification(
+                sessionUser.parentId,
+                'sale',
+                activityId,  // Link to activity_history
+                telegramMessage
+            );
+        }
 
         await connection.release();
         return NextResponse.json({
             success: true,
-            message: `Successfully recorded sale of ${sold_qty} unit(s)`
+            message: `Checkout complete: ${totalItems} item(s) - ₱${totalAmount.toLocaleString()}`
         });
     } catch (error) {
-        console.error("Error recording sale:", error);
+        console.error("Error processing checkout:", error);
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }

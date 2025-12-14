@@ -1,5 +1,6 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
 
 function cleanName(name) {
   if (!name) return "";
@@ -7,6 +8,12 @@ function cleanName(name) {
 }
 
 export async function POST(req) {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const inventoryUserId = getInventoryUserId(sessionUser);
+
   const body = await req.json();
   const {
     productId,
@@ -45,14 +52,14 @@ export async function POST(req) {
     // 1. Handle Brand
     let brandId = null;
     if (brand) {
-      const [brandRows] = await connection.query('SELECT id, name FROM brands WHERE name LIKE ?', [`%${brand}%`]);
+      const [brandRows] = await connection.query('SELECT id, name FROM brands WHERE name LIKE ? AND user_id = ?', [`%${brand}%`, inventoryUserId]);
       const cleanedBrand = cleanName(brand);
       const existingBrand = brandRows.find(b => cleanName(b.name) === cleanedBrand);
 
       if (existingBrand) {
         brandId = existingBrand.id;
       } else {
-        const [insertBrandResult] = await connection.query('INSERT INTO brands (name) VALUES (?)', [brand]);
+        const [insertBrandResult] = await connection.query('INSERT INTO brands (name, user_id) VALUES (?, ?)', [brand, inventoryUserId]);
         brandId = insertBrandResult.insertId;
       }
     }
@@ -123,12 +130,14 @@ export async function POST(req) {
           qty_per_box: qtyPerBox,
           description: description
         },
-        changes_summary: joinChanges(changes)
+        changes_summary: joinChanges(changes),
+        actor_id: sessionUser.userId,
+        actor_name: sessionUser.username
       };
 
       await connection.query(
-        'INSERT INTO activity_history (record) VALUES (?)',
-        [JSON.stringify(activityRecord)]
+        'INSERT INTO activity_history (record, user_id) VALUES (?, ?)',
+        [JSON.stringify(activityRecord), inventoryUserId]
       );
     }
 

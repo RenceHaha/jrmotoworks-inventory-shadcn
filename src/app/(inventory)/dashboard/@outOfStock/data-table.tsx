@@ -25,6 +25,11 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { DashboardTablePagination } from "@/components/custom/tables/dashboard-table-pagination"
+import {
+  Drawer,
+  DrawerContent,
+} from "@/components/ui/drawer"
+import ProductForm from "@/app/(inventory)/products/form"
 
 interface DataTableProps {
   columns: ColumnDef<Product>[]
@@ -71,10 +76,10 @@ export function DataTable({
       expanded,
     },
   })
-  
+
 
   return (
-    <>
+    <Drawer direction="right">
       <div className="rounded-md border mb-2">
         <Table className="text-xs">
           <TableHeader>
@@ -86,9 +91,9 @@ export function DataTable({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   )
                 })}
@@ -119,8 +124,10 @@ export function DataTable({
           </TableBody>
         </Table>
       </div>
-      <DashboardTablePagination table={table}/>
-      
-    </>
+      <DashboardTablePagination table={table} />
+      <DrawerContent className="overflow-y-auto overflow-x-hidden">
+        <ProductForm refetch={refetch} />
+      </DrawerContent>
+    </Drawer>
   )
 }

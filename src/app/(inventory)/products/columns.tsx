@@ -110,7 +110,7 @@ const RemoveItem = ({
   recordType: "variant" | "product";
 }) => {
   return (
-    <AlertDialog>
+    <AlertDialog modal={false}>
       <AlertDialogTrigger asChild>
         <DropdownMenuItem variant="destructive" onSelect={(e) => e.preventDefault()}>
           Remove
@@ -157,7 +157,7 @@ const DisableItem = ({
 }) => {
   const { refetch } = table.options.meta as { refetch: () => void };
   return (
-    <AlertDialog>
+    <AlertDialog modal={false}>
       <AlertDialogTrigger asChild>
         <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
           Disable

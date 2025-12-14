@@ -47,8 +47,12 @@ export function LoginForm({
                 return;
             }
 
-            // Redirect to dashboard on success
-            router.push("/dashboard");
+            // Redirect based on role
+            if (data.user.role === "staff") {
+                router.push("/pos");
+            } else {
+                router.push("/dashboard");
+            }
             router.refresh();
         } catch {
             setError("An error occurred. Please try again.");
@@ -86,7 +90,12 @@ export function LoginForm({
                                 />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="password">Password</Label>
+                                    <Link href="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline hover:text-primary">
+                                        Forgot password?
+                                    </Link>
+                                </div>
                                 <Input
                                     id="password"
                                     type="password"

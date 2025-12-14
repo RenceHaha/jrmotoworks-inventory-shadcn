@@ -1,5 +1,6 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
 
 function cleanName(name) {
   if (!name) return "";
@@ -7,8 +8,15 @@ function cleanName(name) {
 }
 
 export async function POST(req) {
+  // Get the logged-in user's inventory user ID
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const inventoryUserId = getInventoryUserId(sessionUser);
+
   const body = await req.json();
-  const { 
+  const {
     productName,
     model,
     category,
@@ -26,39 +34,46 @@ export async function POST(req) {
   if (!productName) {
     return NextResponse.json({ error: "Product name is required" }, { status: 400 });
   }
-  
-  if (!unitPrice){
+
+  if (!unitPrice) {
     return NextResponse.json({ error: "Unit Price is required" }, { status: 400 });
   }
 
-  if (!sellingPrice){
+  if (!sellingPrice) {
     return NextResponse.json({ error: "Selling Price is required" }, { status: 400 });
   }
 
-  if (!category){
-    return NextResponse.json({ error: "Category is required " }, { status: 400 }); 
+  if (!category) {
+    return NextResponse.json({ error: "Category is required " }, { status: 400 });
   }
 
+  let connection;
   try {
-    const connection = await createConnection();
+    connection = await createConnection();
     await connection.beginTransaction();
 
-    // 1. Handle Brand
+    // 1. Handle Brand (filter by user_id)
     let brandId = null;
     if (brand) {
-      const [brandRows] = await connection.query('SELECT id, name FROM brands WHERE name LIKE ?', [`%${brand}%`]);
+      const [brandRows] = await connection.query(
+        'SELECT id, name FROM brands WHERE name LIKE ? AND user_id = ?',
+        [`%${brand}%`, inventoryUserId]
+      );
       const cleanedBrand = cleanName(brand);
       const existingBrand = brandRows.find(b => cleanName(b.name) === cleanedBrand);
 
       if (existingBrand) {
         brandId = existingBrand.id;
       } else {
-        const [insertBrandResult] = await connection.query('INSERT INTO brands (name) VALUES (?)', [brand]);
+        const [insertBrandResult] = await connection.query(
+          'INSERT INTO brands (name, user_id) VALUES (?, ?)',
+          [brand, inventoryUserId]
+        );
         brandId = insertBrandResult.insertId;
       }
     }
 
-    // 2. Insert into products table
+    // 2. Insert into products table with user_id
     const productData = {
       name: productName,
       category,
@@ -66,22 +81,29 @@ export async function POST(req) {
       description: description || null,
       other_terms: otherTerm || null,
       qty_per_box: qtyPerBox || null,
-      brand_id: brandId
+      brand_id: brandId,
+      user_id: inventoryUserId
     };
 
     const [insertProductResult] = await connection.query('INSERT INTO products SET ?', productData);
     const productId = insertProductResult.insertId;
 
-    // 3. Handle Supplier
+    // 3. Handle Supplier (filter by user_id)
     let supplierId = null;
     if (supplier) {
-        const [supplierRows] = await connection.query('SELECT id FROM suppliers WHERE name = ?', [supplier]);
-        if (supplierRows.length > 0) {
-            supplierId = supplierRows[0].id;
-        } else {
-            const [insertSupplierResult] = await connection.query('INSERT INTO suppliers (name) VALUES (?)', [supplier]);
-            supplierId = insertSupplierResult.insertId;
-        }
+      const [supplierRows] = await connection.query(
+        'SELECT id FROM suppliers WHERE name = ? AND user_id = ?',
+        [supplier, inventoryUserId]
+      );
+      if (supplierRows.length > 0) {
+        supplierId = supplierRows[0].id;
+      } else {
+        const [insertSupplierResult] = await connection.query(
+          'INSERT INTO suppliers (name, user_id) VALUES (?, ?)',
+          [supplier, inventoryUserId]
+        );
+        supplierId = insertSupplierResult.insertId;
+      }
     }
 
     // 4. Insert into product_variants
@@ -94,7 +116,7 @@ export async function POST(req) {
     const [insertVariantResult] = await connection.query('INSERT INTO product_variants SET ?', variantData);
     const variantId = insertVariantResult.insertId;
 
-    // 5. Calculate and insert into stock_log
+    // 5. Calculate and insert into stock_log with user_id
     let totalStock = 0;
     if (qtyPerBox && boxQty) {
       totalStock += Number(boxQty) * Number(qtyPerBox);
@@ -105,7 +127,10 @@ export async function POST(req) {
 
     let stockLogId = null;
     if (totalStock > 0) {
-      const [insertStockLogResult] = await connection.query('INSERT INTO stock_log (variant_id, quantity) VALUES (?, ?)', [variantId, totalStock]);
+      const [insertStockLogResult] = await connection.query(
+        'INSERT INTO stock_log (variant_id, quantity, user_id) VALUES (?, ?, ?)',
+        [variantId, totalStock, inventoryUserId]
+      );
       stockLogId = insertStockLogResult.insertId;
     }
 
@@ -113,6 +138,8 @@ export async function POST(req) {
       action: 'add_product',
       product_id: productId,
       product_name: productName,
+      actor_id: sessionUser.userId,
+      actor_name: sessionUser.username,
     };
 
     if (qtyPerBox) activityRecord.qty_per_box = qtyPerBox;
@@ -131,9 +158,10 @@ export async function POST(req) {
       stock_log_id: stockLogId
     };
 
+    // Insert activity with user_id
     await connection.query(
-      'INSERT INTO activity_history (record) VALUES (?)',
-      [JSON.stringify(activityRecord)]
+      'INSERT INTO activity_history (record, user_id) VALUES (?, ?)',
+      [JSON.stringify(activityRecord), inventoryUserId]
     );
 
     await connection.commit();
@@ -141,8 +169,11 @@ export async function POST(req) {
     return NextResponse.json({ message: "Product added successfully", productId: productId });
 
   } catch (error) {
-    await connection.rollback();
+    if (connection) {
+      await connection.rollback();
+      connection.release();
+    }
     console.error("Error inserting product:", error);
-    return NextResponse.json({ error: "Failed to add product", message: error }, { status: 500 });
+    return NextResponse.json({ error: "Failed to add product", message: error.message }, { status: 500 });
   }
 }

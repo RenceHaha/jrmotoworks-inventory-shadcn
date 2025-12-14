@@ -1,10 +1,22 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request) {
   try {
+    // Get the logged-in user's inventory user ID
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const inventoryUserId = getInventoryUserId(sessionUser);
+
+    // Get threshold from query params (default: 10 for oils, 5 for parts)
+    const { searchParams } = new URL(request.url);
+    const threshold = parseInt(searchParams.get("threshold") || "10", 10);
+
     const connection = await createConnection();
     const [rows] = await connection.query(`
     SELECT
@@ -24,10 +36,9 @@ export async function GET() {
     LEFT JOIN brands b ON p.brand_id = b.id
     LEFT JOIN suppliers s ON pv.supplier_id = s.id
     LEFT JOIN current_stock cs ON pv.id = cs.variant_id
-    WHERE pv.is_active <> 0 AND p.is_active <> 0 AND 
-    (cs.stock <= 10 AND p.category = 'Oils') OR 
-    (cs.stock <= 5 AND p.category = 'Parts')
-    `, [process.env.NEXT_PUBLIC_OIL_LOW_STOCK, process.env.NEXT_PUBLIC_PARTS_LOW_STOCK]);
+    WHERE pv.is_active <> 0 AND p.is_active <> 0 AND p.user_id = ? AND
+    cs.stock > 0 AND cs.stock <= ?
+    `, [inventoryUserId, threshold]);
     connection.release();
     return NextResponse.json(rows);
   } catch (error) {

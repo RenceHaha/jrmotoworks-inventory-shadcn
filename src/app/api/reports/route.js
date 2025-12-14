@@ -1,10 +1,18 @@
 import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getSessionUser, getInventoryUserId } from "@/lib/auth";
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    // Get the logged-in user's inventory user ID
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const inventoryUserId = getInventoryUserId(sessionUser);
+
     const connection = await createConnection();
 
     const [rows] = await connection.query(`
@@ -54,10 +62,12 @@ export async function GET() {
       JOIN product_variants pv ON pv.id = sl.variant_id
       GROUP BY variant_id
     ) stl_data ON pv.id = stl_data.variant_id
-    `);
+
+    WHERE p.user_id = ?
+    `, [inventoryUserId]);
 
     const productsMap = new Map();
-    
+
     rows.forEach(row => {
       if (!productsMap.has(row.product_id)) {
         productsMap.set(row.product_id, {
@@ -70,7 +80,7 @@ export async function GET() {
           subRows: [],
         });
       }
-      
+
       const product = productsMap.get(row.product_id);
       if (row.variant_id) {
         let stock = row.stock || 0;

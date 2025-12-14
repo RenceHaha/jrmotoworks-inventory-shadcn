@@ -1,9 +1,6 @@
 "use client"
-import { useRef } from "react"
-import { useRouter } from "next/navigation"
 import { ColumnDef, Row, Table } from "@tanstack/react-table"
-import { MoreHorizontal } from "lucide-react"
-import { ArrowDownUp } from "lucide-react"
+import { MoreHorizontal, ArrowDownUp } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -13,11 +10,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { DialogWarning } from "@/components/custom/dialog-product-delete"
-import { DialogStockRemove } from "@/components/custom/dialog-stock-remove"
+import { DrawerTrigger } from "@/components/ui/drawer"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { toast } from "sonner"
 
-// This type is used to define the shape of our data.
-// You can use a Zod schema here if you want.
 export type Product = {
   id: number
   product: string
@@ -32,48 +38,95 @@ export type Product = {
   qtyPerBox: number
 }
 
-export type DialogWarningRef = {
-  triggerClick: () => void;
-};
-
-export type DialogStockRemoveRef = {
-  triggerClick: () => void;
-};
-
-const formatted = (amount: number) =>{
+const formatted = (amount: number) => {
   return new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: "PHP",
-        }).format(amount)
+    style: "currency",
+    currency: "PHP",
+  }).format(amount)
 }
 
-const button = ({title, onClick, className} : 
+const button = ({ title, onClick, className }:
   {
     title: string;
     onClick: () => void;
     className?: string;
   }) => {
   return (
-        <div className={`flex items-center ${className ?? ''}`}>
-          {title}
-          <Button
-            variant="ghost"
-            onClick={onClick}
-            className="text-xs"
-            size='sm'
-          >
-            <ArrowDownUp className="max-w-[12px] max-h-[12px]"/>
-          </Button>
-        </div>
-      )
+    <div className={`flex items-center ${className ?? ''}`}>
+      {title}
+      <Button
+        variant="ghost"
+        onClick={onClick}
+        className="text-xs"
+        size='sm'
+      >
+        <ArrowDownUp className="max-w-[12px] max-h-[12px]" />
+      </Button>
+    </div>
+  )
 }
+
+const DisableItem = ({
+  row,
+  table,
+}: {
+  row: Row<Product>;
+  table: Table<Product>;
+}) => {
+  const { refetch } = table.options.meta as { refetch: () => void };
+  return (
+    <AlertDialog modal={false}>
+      <AlertDialogTrigger asChild>
+        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+          Disable
+        </DropdownMenuItem>
+      </AlertDialogTrigger>
+
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action will disable/hide the variant from the list. <br />
+            <br />
+            If you wish to make the variant appear, you can re-enable it on the settings.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="hover:bg-blend-lighten"
+            onClick={async () => {
+              const item = row.original
+              console.log(`Disabling variant id: ${item.id}`);
+
+              const response = await fetch("/api/products/disable-variant", {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ id: item.id })
+              })
+
+              if (!response.ok) {
+                const errorData = await response.json()
+                throw new Error(errorData.error || 'Network response was not ok')
+              }
+
+              refetch();
+              toast.success("Successfully disabled")
+            }}
+          >
+            Continue
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
 
 const VariantActionCell = ({ row, table }: { row: Row<Product>, table: Table<Product> }) => {
   const products = row.original;
-  const dialogRef = useRef<HTMLButtonElement>(null);
-  const dialogStockRef = useRef<HTMLButtonElement>(null);
-  const router = useRouter();
-  const { refetch } = table.options.meta as { refetch: () => void };
   return (
     <>
       <DropdownMenu>
@@ -86,34 +139,27 @@ const VariantActionCell = ({ row, table }: { row: Row<Product>, table: Table<Pro
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => {
-              router.replace(`/products/add-stock?id=${products.id}&product-name=${products.product}&model=${products.model}&category=${products.category}&brand=${products.brand}&supplier=${products.supplier}&unit=${products.unit}&selling=${products.selling}&qty-per-box=${products.qtyPerBox}`)
-              // router.replace(`/products/add-stock?productName=${products.product}&supplier=${products.supplier}&unitPrice=${products.unit}&sellingPrice=${products.selling}`)
-            }}
-          >
-            Add Stock
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              router.replace(`/products?id=${products.id}&productName=${products.product}&unitPrice=${products.unit}&sellingPrice=${products.selling}&supplierName=${products.supplier}`)
-              dialogRef.current?.click();
-            }}
-          >
-            Remove
-          </DropdownMenuItem>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full"
+              onClick={() => {
+                localStorage.setItem("mode", "Add Stock")
+                localStorage.setItem("variantID", String(products.id))
+              }}>
+              Add Stock
+            </DropdownMenuItem>
+          </DrawerTrigger>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full"
+              onClick={() => {
+                localStorage.setItem("mode", "Edit Variant")
+                localStorage.setItem("variantID", String(products.id))
+              }}>
+              Edit
+            </DropdownMenuItem>
+          </DrawerTrigger>
+          <DisableItem row={row} table={table} />
         </DropdownMenuContent>
       </DropdownMenu>
-      <DialogWarning apiUrl="/api/products/remove-variant" currentPath="/products" onSuccess={() => refetch()}>
-        <Button ref={dialogRef} className="hidden">
-          Remove
-        </Button>
-      </DialogWarning>
-      <DialogStockRemove apiUrl="/api/products/remove-stock" currentPath="/products" onSuccess={() => refetch()}>
-        <Button ref={dialogStockRef} className="hidden">
-          Remove Stock
-        </Button>
-      </DialogStockRemove>
     </>
   );
 };
@@ -122,13 +168,15 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "product",
     header: ({ column }) => {
-      return button({title:'Product',
-        onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Product',
+        onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row, getValue }) => (
-      <div style={{ paddingLeft: `${row.depth}rem` }} className="flex items-center gap-2">
+      <div style={{ paddingLeft: `${row.depth}rem` }} className="flex items-center gap-2 font-medium">
         {getValue() as string}
       </div>
     ),
@@ -158,9 +206,11 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "stock",
     header: ({ column }) => {
-      return button({title:'Stock',className:'justify-end', onClick:()=>{
-        column.toggleSorting(column.getIsSorted() === "asc")
-      }})
+      return button({
+        title: 'Stock', className: 'justify-end', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
     },
     cell: ({ row }) => {
       return (<div className="text-right">{row.getValue("stock")}</div>)

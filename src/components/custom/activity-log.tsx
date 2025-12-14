@@ -20,27 +20,20 @@ import {
   Hash,
   Boxes,
   ArrowRight,
-  Eye,
-  FileText,
-  Calendar,
-  Activity,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
+
+interface CartItemRecord {
+  product: string;
+  qty: number;
+  price: number;
+  subtotal: number;
+}
 
 interface ActivityRecord {
   action: string;
@@ -58,7 +51,13 @@ interface ActivityRecord {
   old_values?: Record<string, unknown>;
   new_values?: Record<string, unknown>;
   variant_details?: Record<string, unknown>;
-  [key: string]: string | number | Record<string, unknown> | undefined;
+  // Cart checkout fields
+  items?: CartItemRecord[];
+  item_count?: number;
+  // Actor info
+  actor_id?: number;
+  actor_name?: string;
+  [key: string]: string | number | Record<string, unknown> | CartItemRecord[] | undefined;
 }
 
 interface ActivityLogProps {
@@ -82,6 +81,7 @@ const actionConfig: { [key: string]: { icon: React.ElementType; color: string; b
   disable_product: { icon: Ban, color: 'text-gray-600', bgColor: 'bg-gray-100', borderColor: 'border-gray-300', gradientFrom: 'from-gray-50', gradientTo: 'to-gray-100/50', label: 'Disabled', description: 'A product was disabled from catalog' },
   disable_variant: { icon: Ban, color: 'text-gray-600', bgColor: 'bg-gray-100', borderColor: 'border-gray-300', gradientFrom: 'from-gray-50', gradientTo: 'to-gray-100/50', label: 'Disabled', description: 'A variant was disabled' },
   record_sale: { icon: ShoppingCart, color: 'text-green-600', bgColor: 'bg-green-50', borderColor: 'border-green-200', gradientFrom: 'from-green-50', gradientTo: 'to-green-100/50', label: 'Sale', description: 'A sale was recorded' },
+  checkout: { icon: ShoppingCart, color: 'text-green-600', bgColor: 'bg-green-50', borderColor: 'border-green-200', gradientFrom: 'from-green-50', gradientTo: 'to-green-100/50', label: 'Checkout', description: 'A cart checkout was completed' },
   default: { icon: Package, color: 'text-gray-600', bgColor: 'bg-gray-100', borderColor: 'border-gray-300', gradientFrom: 'from-gray-50', gradientTo: 'to-gray-100/50', label: 'Activity', description: 'An activity was recorded' },
 };
 
@@ -93,6 +93,9 @@ const formatCurrency = (amount: number) => {
 };
 
 const getTitle = (record: ActivityRecord): string => {
+  if (record.action === 'checkout' && record.item_count) {
+    return `Checkout: ${record.item_count} item${record.item_count > 1 ? 's' : ''}`;
+  }
   const productName = record.product_name || 'Unknown product';
   return productName;
 };
@@ -119,6 +122,15 @@ const getSubtitle = (record: ActivityRecord): string | null => {
       return 'Variant removed from product';
     case 'record_sale':
       return `${record.quantity_sold} unit${(record.quantity_sold || 0) > 1 ? 's' : ''} sold`;
+    case 'checkout':
+      if (record.items && record.items.length > 0) {
+        const firstItem = record.items[0];
+        if (record.items.length === 1) {
+          return `${firstItem.qty}x ${firstItem.product}`;
+        }
+        return `${firstItem.qty}x ${firstItem.product} + ${record.items.length - 1} more`;
+      }
+      return 'Cart checkout completed';
     default:
       return null;
   }
@@ -128,6 +140,9 @@ const getAmount = (record: ActivityRecord): string | null => {
   if (record.action === 'record_sale' && record.total_amount) {
     return formatCurrency(record.total_amount);
   }
+  if (record.action === 'checkout' && record.total_amount) {
+    return formatCurrency(record.total_amount);
+  }
   if (record.action === 'add_stock' && record.selling_price) {
     return formatCurrency(record.selling_price);
   }
@@ -135,6 +150,7 @@ const getAmount = (record: ActivityRecord): string | null => {
 };
 
 // Format field name to be human readable
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const formatFieldName = (key: string): string => {
   return key
     .replace(/_/g, ' ')
@@ -144,6 +160,7 @@ const formatFieldName = (key: string): string => {
 };
 
 // Format field value for display
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const formatFieldValue = (value: unknown): string => {
   if (value === null || value === undefined) return 'N/A';
   if (typeof value === 'number') {
@@ -171,7 +188,8 @@ const DetailItem = ({ icon: Icon, label, value, className = '' }: { icon: React.
   </div>
 );
 
-// Dialog detail row component
+// Dialog detail row component - kept for potential future use
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const DialogDetailRow = ({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) => (
   <div className="flex justify-between items-start py-2.5 border-b border-gray-50 last:border-0">
     <span className="text-xs text-gray-500 font-medium uppercase tracking-wide">{label}</span>
@@ -208,174 +226,14 @@ const ChangesComparison = ({ oldValues, newValues }: { oldValues?: Record<string
   );
 };
 
-// Full details dialog component
-const ActivityDetailsDialog = ({
-  data,
-  config,
-  title,
-  fullDate,
-  time
-}: {
-  data: ActivityLogProps['data'];
-  config: typeof actionConfig[string];
-  title: string;
-  fullDate: string;
-  time: string;
-}) => {
-  const record = data.record;
-  const Icon = config.icon;
-
-  // Get all keys from the record, excluding internal ones
-  const displayKeys = Object.keys(record).filter(key =>
-    !['action'].includes(key) && record[key] !== undefined && record[key] !== null
-  );
-
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-2 text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-white/80 transition-all"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Eye size={14} />
-          View Full Details
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg p-0 overflow-hidden">
-        {/* Header with gradient */}
-        <div className={`bg-gradient-to-r ${config.gradientFrom} ${config.gradientTo} px-6 pt-6 pb-4`}>
-          <DialogHeader className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className={`${config.bgColor} rounded-xl p-3 ${config.borderColor} border shadow-sm`}>
-                <Icon size={20} className={config.color} strokeWidth={2} />
-              </div>
-              <div>
-                <Badge
-                  variant="secondary"
-                  className={`${config.bgColor} ${config.color} text-[10px] font-semibold px-2 py-0.5 border ${config.borderColor} mb-1`}
-                >
-                  {config.label}
-                </Badge>
-                <DialogTitle className="text-lg font-bold text-gray-900">{title}</DialogTitle>
-              </div>
-            </div>
-            <DialogDescription className="text-sm text-gray-600">
-              {config.description}
-            </DialogDescription>
-          </DialogHeader>
-        </div>
-
-        {/* Content */}
-        <ScrollArea className="max-h-[50vh]">
-          <div className="px-6 py-4 space-y-4">
-            {/* Activity Info Section */}
-            <div className="bg-gray-50/50 rounded-xl p-4 space-y-1">
-              <div className="flex items-center gap-2 mb-3">
-                <Activity size={14} className="text-gray-400" />
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Activity Information</span>
-              </div>
-              <DialogDetailRow label="Activity ID" value={`#${data.id}`} />
-              <DialogDetailRow label="Action Type" value={formatFieldName(record.action)} />
-              <div className="flex justify-between items-start py-2.5 border-b border-gray-100 last:border-0">
-                <span className="text-xs text-gray-500 font-medium uppercase tracking-wide flex items-center gap-1.5">
-                  <Calendar size={12} />
-                  Timestamp
-                </span>
-                <span className="text-sm font-medium text-gray-900">{fullDate} at {time}</span>
-              </div>
-            </div>
-
-            {/* Product Details Section */}
-            {displayKeys.length > 0 && (
-              <div className="bg-gray-50/50 rounded-xl p-4 space-y-1">
-                <div className="flex items-center gap-2 mb-3">
-                  <FileText size={14} className="text-gray-400" />
-                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Record Details</span>
-                </div>
-                {displayKeys
-                  .filter(key => !['old_values', 'new_values', 'variant_details'].includes(key))
-                  .map(key => {
-                    const value = record[key];
-                    const isHighlight = key.includes('price') || key.includes('amount') || key.includes('total');
-                    return (
-                      <DialogDetailRow
-                        key={key}
-                        label={formatFieldName(key)}
-                        value={formatFieldValue(value)}
-                        highlight={isHighlight}
-                      />
-                    );
-                  })}
-              </div>
-            )}
-
-            {/* Variant Details if present */}
-            {record.variant_details && typeof record.variant_details === 'object' && (
-              <div className="bg-blue-50/50 rounded-xl p-4 space-y-1">
-                <div className="flex items-center gap-2 mb-3">
-                  <Tag size={14} className="text-blue-400" />
-                  <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">Variant Details</span>
-                </div>
-                {Object.entries(record.variant_details as Record<string, unknown>).map(([key, value]) => (
-                  <DialogDetailRow
-                    key={key}
-                    label={formatFieldName(key)}
-                    value={formatFieldValue(value)}
-                    highlight={key.includes('price')}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Changes Section for Edit Actions */}
-            {(record.old_values || record.new_values) && (
-              <div className="bg-violet-50/50 rounded-xl p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <ArrowRight size={14} className="text-violet-400" />
-                  <span className="text-xs font-semibold text-violet-600 uppercase tracking-wide">Changes Made</span>
-                </div>
-                {record.old_values && record.new_values && (
-                  <div className="space-y-2">
-                    {Object.keys(record.new_values).filter(key =>
-                      JSON.stringify((record.old_values as Record<string, unknown>)?.[key]) !== JSON.stringify((record.new_values as Record<string, unknown>)?.[key])
-                    ).map(key => (
-                      <div key={key} className="bg-white/80 rounded-lg px-3 py-2.5 space-y-1">
-                        <span className="text-xs font-medium text-gray-500 uppercase">{formatFieldName(key)}</span>
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="text-red-500 line-through">{formatFieldValue((record.old_values as Record<string, unknown>)?.[key])}</span>
-                          <ArrowRight size={14} className="text-gray-400 shrink-0" />
-                          <span className="text-emerald-600 font-medium">{formatFieldValue((record.new_values as Record<string, unknown>)?.[key])}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </ScrollArea>
-
-        {/* Footer */}
-        <div className="px-6 py-4 bg-gray-50/50 border-t border-gray-100">
-          <p className="text-[11px] text-gray-400 text-center">
-            Activity logged on {fullDate} at {time}
-          </p>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
 const ActivityLog: React.FC<ActivityLogProps> = ({ data }) => {
   const [isOpen, setIsOpen] = useState(false);
   const action = data.record?.action || 'default';
   const config = actionConfig[action] || actionConfig.default;
   const Icon = config.icon;
   const dateObj = new Date(data.date);
-  const time = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const fullDate = dateObj.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const time = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  const fullDate = dateObj.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const title = data.record ? getTitle(data.record) : 'Unknown activity';
   const subtitle = data.record ? getSubtitle(data.record) : null;
   const amount = data.record ? getAmount(data.record) : null;
@@ -393,7 +251,8 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ data }) => {
     record.total_amount ||
     record.supplier ||
     record.old_values ||
-    record.new_values
+    record.new_values ||
+    record.items // Cart checkout items
   );
 
   return (
@@ -485,9 +344,6 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ data }) => {
 
             {/* Details Grid */}
             <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-              {/* Full date and time */}
-              <DetailItem icon={Clock} label="Date & Time" value={`${fullDate} at ${time}`} />
-
               {/* Product ID */}
               {record?.product_id && (
                 <DetailItem icon={Hash} label="Product ID" value={`#${record.product_id}`} />
@@ -520,11 +376,46 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ data }) => {
                 <DetailItem icon={DollarSign} label="Total Amount" value={formatCurrency(record.total_amount)} className="text-green-600 font-bold" />
               )}
 
+
+
+              {/* Performed by */}
+              {record?.actor_name && (
+                <DetailItem icon={User} label="Performed By" value={record.actor_name} />
+              )}
+
               {/* Supplier */}
               {record?.supplier && (
-                <DetailItem icon={User} label="Supplier" value={record.supplier} />
+                <DetailItem icon={Tag} label="Supplier" value={record.supplier} />
               )}
             </div>
+
+            {/* Cart Items for checkout action */}
+            {action === 'checkout' && record?.items && record.items.length > 0 && (
+              <div className="mt-3 pt-3 border-t border-gray-100">
+                <p className="text-[11px] text-gray-500 uppercase tracking-wide font-medium mb-2">Items Purchased</p>
+                <div className="space-y-2">
+                  {record.items.map((item, index) => (
+                    <div key={index} className="flex items-center justify-between bg-white/60 rounded-lg px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-gray-500 bg-gray-100 rounded px-1.5 py-0.5">
+                          {item.qty}x
+                        </span>
+                        <span className="text-sm font-medium text-gray-700">{item.product}</span>
+                      </div>
+                      <span className="text-sm font-medium text-green-600">
+                        {formatCurrency(item.subtotal)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {record.total_amount && (
+                  <div className="flex justify-between items-center mt-3 pt-2 border-t border-gray-200">
+                    <span className="text-sm font-semibold text-gray-600">Total</span>
+                    <span className="text-base font-bold text-green-600">{formatCurrency(record.total_amount)}</span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Changes comparison for edit actions */}
             {(action === 'edit_product' || action === 'edit_variant') && (
@@ -540,18 +431,10 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ data }) => {
                 </p>
               </div>
             )}
-
-            {/* View Full Details Button */}
-            <div className="mt-4 pt-3 border-t border-gray-100 flex justify-end">
-              <ActivityDetailsDialog
-                data={data}
-                config={config}
-                title={title}
-                fullDate={fullDate}
-                time={time}
-              />
-            </div>
+            {/* Full date and time */}
+            <p className="text-[11px] text-gray-500 uppercase tracking-wide font-mono mt-3 flex items-center gap-2"><span><Clock size={12} /></span>{fullDate} | {time}</p>
           </div>
+
         </CollapsibleContent>
       </div>
     </Collapsible>
