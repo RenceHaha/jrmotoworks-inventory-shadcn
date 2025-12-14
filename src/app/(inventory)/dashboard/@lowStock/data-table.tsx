@@ -105,7 +105,13 @@ export function DataTable({
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
+                  className={`${row.getCanExpand() ? 'cursor-pointer hover:bg-muted/50' : 'bg-[#f7f9fb]'}`}
                   data-state={row.getIsSelected() && "selected"}
+                  onClick={() => {
+                    if (row.getCanExpand()) {
+                      row.toggleExpanded()
+                    }
+                  }}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
