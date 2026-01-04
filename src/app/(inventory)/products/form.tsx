@@ -373,7 +373,7 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
                 <div className='flex items-center justify-between'>
                   <FormLabel className='text-xs'>Brand</FormLabel>
                   <Switch id="brand-switch"
-                    disabled={mode === "Edit Product" ? false : true}
+                    disabled={mode === "Remove Stock"}
                     onCheckedChange={() => { setBrandName(prev => !prev) }} />
                 </div>
                 <FormControl>
@@ -382,12 +382,13 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
                       apiEndpoint="/api/combo/brands"
                       fieldLabel="brand"
                       value={field.value ?? ""}
-                      disable={mode === "Edit Product" ? false : true}
+                      disable={mode === "Remove Stock"}
                       onChange={field.onChange}
                     /> :
                     <Input
                       placeholder="Name of the brand"
                       className="resize-none text-xs font-light"
+                      disabled={mode === "Remove Stock"}
                       {...field}
                     />}
                 </FormControl>
@@ -512,7 +513,7 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
                     placeholder="0"
                     type='number'
                     className='font-light text-xs'
-                    disabled={mode === "Edit Product" ? false : true}
+                    disabled={mode === "Remove Stock"}
                     {...field}
                   />
                 </FormControl>

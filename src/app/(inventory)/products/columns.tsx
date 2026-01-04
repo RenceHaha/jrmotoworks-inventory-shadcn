@@ -376,6 +376,17 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "brand",
     header: 'Brand',
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      // For parent rows, show unique brands from variants
+      if (row.getCanExpand() && subRows && subRows.length > 0) {
+        const uniqueBrands = [...new Set(subRows.map(r => r.brand).filter(Boolean))];
+        if (uniqueBrands.length === 0) return '';
+        if (uniqueBrands.length === 1) return <div>{uniqueBrands[0]}</div>;
+        return <div>{uniqueBrands.join(', ')}</div>;
+      }
+      return <div>{row.original.brand || ''}</div>;
+    },
   },
   {
     accessorKey: "supplier",
@@ -384,6 +395,18 @@ export const columns: ColumnDef<Product>[] = [
   {
     accessorKey: "qtyPerBox",
     header: 'Qty/Box',
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      // For parent rows, show range if different values
+      if (row.getCanExpand() && subRows && subRows.length > 0) {
+        const values = subRows.map(r => r.qtyPerBox).filter(v => v != null && v > 0);
+        if (values.length === 0) return '';
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        return <div>{min === max ? min : `${min} - ${max}`}</div>;
+      }
+      return <div>{row.original.qtyPerBox || ''}</div>;
+    },
   },
   {
     accessorKey: "value",

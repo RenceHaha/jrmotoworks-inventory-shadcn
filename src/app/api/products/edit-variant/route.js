@@ -22,13 +22,14 @@ export async function POST(req) {
   try {
     connection = await createConnection();
     const body = await req.json();
-    const { id, supplier, sellingPrice, unitPrice } = body;
+    const { id, supplier, sellingPrice, unitPrice, brand, quantityPerBox } = body;
 
     // 1. Fetch old data for comparison
     const [oldRows] = await connection.query(
-      `SELECT pv.unit_price, pv.selling_price, s.name AS supplier, p.name AS product_name
+      `SELECT pv.unit_price, pv.selling_price, pv.qty_per_box, s.name AS supplier, b.name AS brand, p.name AS product_name
        FROM product_variants pv
        LEFT JOIN suppliers s ON pv.supplier_id = s.id
+       LEFT JOIN brands b ON pv.brand_id = b.id
        LEFT JOIN products p ON pv.product_id = p.id
        WHERE pv.id = ?`,
       [id]
@@ -47,16 +48,37 @@ export async function POST(req) {
       if (rows.length > 0) {
         supplierId = rows[0].id;
       } else {
-        return NextResponse.json({ error: "Supplier not found" }, { status: 404 });
+        // Create new supplier
+        const [insertResult] = await connection.query(
+          "INSERT INTO suppliers(name, location, user_id) VALUES (?, 'Not Set', ?)",
+          [supplier, inventoryUserId]
+        );
+        supplierId = insertResult.insertId;
       }
     }
 
-    // 3. Update variant
+    // 3. Get brand ID
+    let brandId = null;
+    if (brand) {
+      const [rows] = await connection.query('SELECT id FROM brands WHERE name = ? AND user_id = ?', [brand, inventoryUserId]);
+      if (rows.length > 0) {
+        brandId = rows[0].id;
+      } else {
+        // Create new brand
+        const [insertResult] = await connection.query(
+          "INSERT INTO brands(name, user_id) VALUES (?, ?)",
+          [brand, inventoryUserId]
+        );
+        brandId = insertResult.insertId;
+      }
+    }
+
+    // 4. Update variant with all fields including brand and qty_per_box
     const [result] = await connection.query(
       `UPDATE product_variants
-       SET supplier_id = ?, selling_price = ?, unit_price = ?
+       SET supplier_id = ?, selling_price = ?, unit_price = ?, brand_id = ?, qty_per_box = ?
        WHERE id = ?`,
-      [supplierId, sellingPrice, unitPrice, id]
+      [supplierId, sellingPrice, unitPrice, brandId, quantityPerBox || null, id]
     );
 
     if (result.affectedRows === 0) {

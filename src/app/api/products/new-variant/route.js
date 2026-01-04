@@ -14,7 +14,9 @@ export async function POST(req) {
     id,
     supplier,
     unitPrice,
-    sellingPrice
+    sellingPrice,
+    brand,
+    quantityPerBox
   } = body;
 
   let connection;
@@ -31,26 +33,41 @@ export async function POST(req) {
       [id]
     )
 
-    const [variant] = await connection.query(
-      'INSERT INTO product_variants(product_id, selling_price, unit_price) VALUES (?, ?, ?)',
-      [id, sellingPrice, unitPrice]
-    );
-
-    let supplierId
+    // Get supplier ID
+    let supplierId = null;
     if (supplier) {
       const [supplierResult] = await connection.query('SELECT * FROM suppliers WHERE name = ? AND user_id = ?', [supplier, inventoryUserId])
       if (supplierResult.length > 0) {
         supplierId = supplierResult[0].id
-        await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
       } else {
         const [insertSupplier] = await connection.query(
           "INSERT INTO suppliers(name, location, user_id) VALUES (?, 'Not Set', ?)",
           [supplier, inventoryUserId]
         )
         supplierId = insertSupplier.insertId
-        await connection.query("UPDATE product_variants SET supplier_id = ? WHERE id = ?", [supplierId, variant.insertId])
       }
     }
+
+    // Get brand ID
+    let brandId = null;
+    if (brand) {
+      const [brandResult] = await connection.query('SELECT * FROM brands WHERE name = ? AND user_id = ?', [brand, inventoryUserId])
+      if (brandResult.length > 0) {
+        brandId = brandResult[0].id
+      } else {
+        const [insertBrand] = await connection.query(
+          "INSERT INTO brands(name, user_id) VALUES (?, ?)",
+          [brand, inventoryUserId]
+        )
+        brandId = insertBrand.insertId
+      }
+    }
+
+    // Insert variant with brand_id and qty_per_box
+    const [variant] = await connection.query(
+      'INSERT INTO product_variants(product_id, selling_price, unit_price, supplier_id, brand_id, qty_per_box) VALUES (?, ?, ?, ?, ?, ?)',
+      [id, sellingPrice, unitPrice, supplierId, brandId, quantityPerBox || null]
+    );
 
 
     const activityRecord = {

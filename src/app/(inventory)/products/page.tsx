@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { toast } from "sonner"
+import { ImportDialog } from "@/components/custom/import-dialog"
 
 // Type for pending remove data
 interface PendingRemoveData {
@@ -95,10 +96,12 @@ const WarehousePage = () => {
         <div className="flex gap-4 items-center justify-between w-full max-w-screen">
           <PageTitle>Products</PageTitle>
           <div className="flex flex-wrap gap-2">
-            <CustomButton className="text-xs" variant="outline">
-              <FilePlus2 />
-              Import
-            </CustomButton>
+            <ImportDialog onSuccess={fetchData}>
+              <CustomButton className="text-xs" variant="outline">
+                <FilePlus2 />
+                Import
+              </CustomButton>
+            </ImportDialog>
             <CustomButton className="text-xs" variant="outline">
               <FileSpreadsheet />
               Export

@@ -25,7 +25,7 @@ export async function GET(request) {
       p.model,
       p.category,
       b.name AS brand,
-      p.qty_per_box AS qtyPerBox,
+      pv.qty_per_box AS qtyPerBox,
       s.name AS supplier,
       pv.unit_price AS unit,
       pv.selling_price AS selling,
@@ -33,7 +33,7 @@ export async function GET(request) {
       (pv.selling_price * cs.stock) AS value
     FROM products p
     LEFT JOIN product_variants pv ON p.id = pv.product_id
-    LEFT JOIN brands b ON p.brand_id = b.id
+    LEFT JOIN brands b ON pv.brand_id = b.id
     LEFT JOIN suppliers s ON pv.supplier_id = s.id
     LEFT JOIN current_stock cs ON pv.id = cs.variant_id
     WHERE pv.is_active <> 0 AND p.is_active <> 0 AND p.user_id = ? AND

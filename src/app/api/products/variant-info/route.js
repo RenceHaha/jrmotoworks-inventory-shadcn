@@ -15,13 +15,13 @@ export async function POST(req) {
             p.category,
             s.name as supplier,
             IFNULL(description, '') as description,
-            IFNULL(qty_per_box, 0) as quantityPerBox,
+            IFNULL(pv.qty_per_box, 0) as quantityPerBox,
             IFNULL(other_terms, '') as otherTerms,
             IFNULL(pv.selling_price, 0) as sellingPrice,
             IFNULL(pv.unit_price, 0) as unitPrice
         FROM product_variants pv
         LEFT JOIN products p ON pv.product_id = p.id
-        LEFT JOIN brands b ON p.brand_id = b.id
+        LEFT JOIN brands b ON pv.brand_id = b.id
         LEFT JOIN suppliers s ON pv.supplier_id = s.id
         WHERE pv.id = ?
         `, [id]);

@@ -138,6 +138,16 @@ export const columns: ColumnDef<POSProduct>[] = [
     {
         accessorKey: "brand",
         header: 'Brand',
+        cell: ({ row }) => {
+            const subRows = row.original.subRows;
+            if (row.getCanExpand() && subRows && subRows.length > 0) {
+                const uniqueBrands = [...new Set(subRows.map(r => r.brand).filter(Boolean))];
+                if (uniqueBrands.length === 0) return '';
+                if (uniqueBrands.length === 1) return <div>{uniqueBrands[0]}</div>;
+                return <div>{uniqueBrands.join(', ')}</div>;
+            }
+            return <div>{row.original.brand || ''}</div>;
+        },
     },
     {
         accessorKey: "category",

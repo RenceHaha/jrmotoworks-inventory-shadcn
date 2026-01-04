@@ -24,14 +24,14 @@ export async function GET() {
         p.model,
         p.category,
         b.name AS brand,
-        p.qty_per_box AS qtyPerBox,
+        pv.qty_per_box AS qtyPerBox,
         pv.id AS variant_id,
         s.name AS supplier,
         pv.selling_price AS selling,
         cs.stock
       FROM products p
       LEFT JOIN product_variants pv ON p.id = pv.product_id AND pv.is_active = 1
-      LEFT JOIN brands b ON p.brand_id = b.id
+      LEFT JOIN brands b ON pv.brand_id = b.id
       LEFT JOIN suppliers s ON pv.supplier_id = s.id
       LEFT JOIN current_stock cs ON pv.id = cs.variant_id
       WHERE p.is_active = 1 AND p.user_id = ?

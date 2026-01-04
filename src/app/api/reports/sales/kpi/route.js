@@ -2,11 +2,11 @@ import { createConnection } from "@/lib/db";
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  try {
-    const connection = await createConnection();
-    
-    const [kpi] = await connection.query(
-        `WITH
+    try {
+        const connection = await createConnection();
+
+        const [kpi] = await connection.query(
+            `WITH
           -- Calculate total units sold
           total_units AS (
               SELECT SUM(sold_qty) AS units_sold
@@ -34,7 +34,7 @@ export async function GET() {
               SELECT 
                   COALESCE(SUM(sl.sold_qty * 
                       CASE 
-                          WHEN p.qty_per_box IS NOT NULL THEN pv.unit_price / p.qty_per_box 
+                          WHEN pv.qty_per_box IS NOT NULL THEN pv.unit_price / pv.qty_per_box 
                           ELSE pv.unit_price 
                       END
                   ), 0) AS total_cogs
@@ -54,16 +54,16 @@ export async function GET() {
           CROSS JOIN sales s
           CROSS JOIN cogs c
         `)
-    connection.release();
-    return NextResponse.json({
-        units_sold: kpi[0].units_sold | 0,
-        total_sales:  kpi[0].total_sales | 0,
-        products:  kpi[0].products | 0,
-        total_income: kpi[0].income | 0
-    });
+        connection.release();
+        return NextResponse.json({
+            units_sold: kpi[0].units_sold | 0,
+            total_sales: kpi[0].total_sales | 0,
+            products: kpi[0].products | 0,
+            total_income: kpi[0].income | 0
+        });
 
-  } catch (error) {
-    console.error("Error fetching recent activity:", error);
-    return NextResponse.json({ error: "Failed to fetch recent activity", message: error }, { status: 500 });
-  }
+    } catch (error) {
+        console.error("Error fetching recent activity:", error);
+        return NextResponse.json({ error: "Failed to fetch recent activity", message: error }, { status: 500 });
+    }
 }

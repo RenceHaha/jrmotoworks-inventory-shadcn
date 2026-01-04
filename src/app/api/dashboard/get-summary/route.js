@@ -24,7 +24,7 @@ export async function GET() {
 
             -- Total purchases cost
             (SELECT 
-                COALESCE(SUM(CASE WHEN p.qty_per_box THEN pv.unit_price / p.qty_per_box ELSE pv.unit_price END * stl.quantity), 0)
+                COALESCE(SUM(CASE WHEN pv.qty_per_box IS NOT NULL THEN pv.unit_price / pv.qty_per_box ELSE pv.unit_price END * stl.quantity), 0)
             FROM stock_log stl
             JOIN product_variants pv ON stl.variant_id = pv.id
             JOIN products p ON p.id = pv.product_id
@@ -34,7 +34,7 @@ export async function GET() {
             (SELECT
                 COALESCE(SUM(sl.sold_qty * 
                     CASE 
-                        WHEN p.qty_per_box IS NOT NULL THEN pv.unit_price / p.qty_per_box 
+                        WHEN pv.qty_per_box IS NOT NULL THEN pv.unit_price / pv.qty_per_box 
                         ELSE pv.unit_price 
                     END
                 ), 0)
@@ -48,7 +48,7 @@ export async function GET() {
                 COALESCE(SUM(sl.sold_qty * (
                     sl.selling_price - 
                     CASE 
-                        WHEN p.qty_per_box IS NOT NULL THEN pv.unit_price / p.qty_per_box 
+                        WHEN pv.qty_per_box IS NOT NULL THEN pv.unit_price / pv.qty_per_box 
                         ELSE pv.unit_price 
                     END
                 )), 0)

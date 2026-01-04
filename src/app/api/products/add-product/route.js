@@ -80,8 +80,6 @@ export async function POST(req) {
       model: model || null,
       description: description || null,
       other_terms: otherTerm || null,
-      qty_per_box: qtyPerBox || null,
-      brand_id: brandId,
       user_id: inventoryUserId
     };
 
@@ -106,12 +104,13 @@ export async function POST(req) {
       }
     }
 
-    // 4. Insert into product_variants
     const variantData = {
       product_id: productId,
       supplier_id: supplierId,
+      brand_id: brandId,
       selling_price: sellingPrice,
-      unit_price: unitPrice
+      unit_price: unitPrice,
+      qty_per_box: qtyPerBox || null
     };
     const [insertVariantResult] = await connection.query('INSERT INTO product_variants SET ?', variantData);
     const variantId = insertVariantResult.insertId;

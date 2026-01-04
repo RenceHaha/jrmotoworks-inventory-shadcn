@@ -7,7 +7,7 @@ export async function POST(req) {
   try {
     const connection = await createConnection();
     const body = req.json()
-    const {dateStart, dateEnd} = body
+    const { dateStart, dateEnd } = body
     const [rows] = await connection.query(`
     SELECT
       p.id AS product_id,
@@ -16,17 +16,17 @@ export async function POST(req) {
       p.category,
       b.name AS brand,
       p.other_terms,
-      p.qty_per_box AS qtyPerBox,
+      pv.qty_per_box AS qtyPerBox,
       pv.id AS variant_id,
       s.name AS supplier,
       pv.unit_price AS unit,
-      CASE WHEN p.qty_per_box THEN (pv.unit_price / p.qty_per_box) ELSE pv.unit_price END AS per_piece,
-      CASE WHEN p.qty_per_box THEN ((pv.unit_price / p.qty_per_box) * stl_data.purchase_qty) ELSE pv.unit_price * stl_data.purchase_qty END AS total_cost,
+      CASE WHEN pv.qty_per_box IS NOT NULL THEN (pv.unit_price / pv.qty_per_box) ELSE pv.unit_price END AS per_piece,
+      CASE WHEN pv.qty_per_box IS NOT NULL THEN ((pv.unit_price / pv.qty_per_box) * stl_data.purchase_qty) ELSE pv.unit_price * stl_data.purchase_qty END AS total_cost,
       stl_data.purchase_qty,
       DATE_FORMAT(stl_data.date, '%Y %M %d %h:%i %p') as date
     FROM products p
     LEFT JOIN product_variants pv ON p.id = pv.product_id
-    LEFT JOIN brands b ON p.brand_id = b.id
+    LEFT JOIN brands b ON pv.brand_id = b.id
     LEFT JOIN suppliers s ON pv.supplier_id = s.id
     LEFT JOIN current_stock cs ON pv.id = cs.variant_id
 
@@ -42,11 +42,11 @@ export async function POST(req) {
     ) stl_data ON pv.id = stl_data.variant_id
     
     ${dateEnd ? 'WHERE DATE(stl_data.date) BETWEEN DATE(?) AND DATE(?)' //if dateEnd is defined then return a date ranged data
-    : dateStart ? 'WHERE DATE(stl_data.date) = DATE(?)'  //if dateStart is defined then return the purchases during that date
-    : 'WHERE DATE(stl_data.date) = DATE(CURRENT_DATE)'} `); //by default return the recent purchases
+        : dateStart ? 'WHERE DATE(stl_data.date) = DATE(?)'  //if dateStart is defined then return the purchases during that date
+          : 'WHERE DATE(stl_data.date) = DATE(CURRENT_DATE)'} `); //by default return the recent purchases
 
     const productsMap = new Map();
-    
+
     rows.forEach(row => {
       if (!productsMap.has(row.product_id)) {
         productsMap.set(row.product_id, {
@@ -54,12 +54,10 @@ export async function POST(req) {
           product: row.product,
           model: row.model,
           category: row.category,
-          brand: row.brand,
-          qtyPerBox: row.qtyPerBox,
           subRows: [],
         });
       }
-      
+
       const product = productsMap.get(row.product_id);
       if (row.variant_id) {
         let unit = row.unit || 0;
@@ -72,6 +70,8 @@ export async function POST(req) {
           product: product.product,
           supplier: row.supplier,
           unit: unit,
+          brand: row.brand,
+          qtyPerBox: row.qtyPerBox,
           per_piece: row.per_piece,
           purchase_qty: purchase_qty,
           date: date,
@@ -100,17 +100,17 @@ export async function GET() {
       p.category,
       b.name AS brand,
       p.other_terms,
-      p.qty_per_box AS qtyPerBox,
+      pv.qty_per_box AS qtyPerBox,
       pv.id AS variant_id,
       s.name AS supplier,
       pv.unit_price AS unit,
-      CASE WHEN p.qty_per_box THEN (pv.unit_price / p.qty_per_box) ELSE pv.unit_price END AS per_piece,
-      CASE WHEN p.qty_per_box THEN ((pv.unit_price / p.qty_per_box) * stl_data.purchase_qty) ELSE pv.unit_price * stl_data.purchase_qty END AS total_cost,
+      CASE WHEN pv.qty_per_box IS NOT NULL THEN (pv.unit_price / pv.qty_per_box) ELSE pv.unit_price END AS per_piece,
+      CASE WHEN pv.qty_per_box IS NOT NULL THEN ((pv.unit_price / pv.qty_per_box) * stl_data.purchase_qty) ELSE pv.unit_price * stl_data.purchase_qty END AS total_cost,
       stl_data.purchase_qty,
       DATE_FORMAT(stl_data.date, '%Y %M %d %h:%i %p') as date
     FROM products p
     LEFT JOIN product_variants pv ON p.id = pv.product_id
-    LEFT JOIN brands b ON p.brand_id = b.id
+    LEFT JOIN brands b ON pv.brand_id = b.id
     LEFT JOIN suppliers s ON pv.supplier_id = s.id
     LEFT JOIN current_stock cs ON pv.id = cs.variant_id
 
@@ -126,7 +126,7 @@ export async function GET() {
     ) stl_data ON pv.id = stl_data.variant_id`);
 
     const productsMap = new Map();
-    
+
     rows.forEach(row => {
       if (!productsMap.has(row.product_id)) {
         productsMap.set(row.product_id, {
@@ -139,7 +139,7 @@ export async function GET() {
           subRows: [],
         });
       }
-      
+
       const product = productsMap.get(row.product_id);
       if (row.variant_id) {
         let unit = row.unit || 0;
