@@ -23,7 +23,9 @@ export async function POST(req) {
     brand,
     qtyPerBox,
     description,
-    otherTerm
+    otherTerm,
+    stockType,
+    unitOfMeasure
   } = body;
 
   if (!productId) {
@@ -41,7 +43,7 @@ export async function POST(req) {
 
     // Fetch old data for comparison
     const [oldRows] = await connection.query(
-      `SELECT p.name, p.model, p.category, p.description, p.other_terms, p.qty_per_box, b.name AS brand
+      `SELECT p.name, p.model, p.category, p.description, p.other_terms, p.qty_per_box, p.stock_type, p.unit_of_measure, b.name AS brand
        FROM products p
        LEFT JOIN brands b ON p.brand_id = b.id
        WHERE p.id = ?`,
@@ -72,7 +74,9 @@ export async function POST(req) {
       description: description || null,
       other_terms: otherTerm || null,
       qty_per_box: qtyPerBox || null,
-      brand_id: brandId
+      brand_id: brandId,
+      stock_type: stockType || 'counted',
+      unit_of_measure: unitOfMeasure || 'pcs'
     };
 
     await connection.query('UPDATE products SET ? WHERE id = ?', [productData, productId]);
@@ -100,6 +104,12 @@ export async function POST(req) {
     }
     if (oldData.other_terms !== otherTerm) {
       changes.push(`other terms from "${oldData.other_terms || 'N/A'}" to "${otherTerm || 'N/A'}"`);
+    }
+    if (oldData.stock_type !== stockType && stockType) {
+      changes.push(`stock type from "${oldData.stock_type || 'counted'}" to "${stockType}"`);
+    }
+    if (oldData.unit_of_measure !== unitOfMeasure && unitOfMeasure) {
+      changes.push(`unit of measure from "${oldData.unit_of_measure || 'pcs'}" to "${unitOfMeasure}"`);
     }
 
     // Helper to join with "and"

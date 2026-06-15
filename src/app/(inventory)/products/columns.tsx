@@ -33,6 +33,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { toast } from "sonner"
+import { Badge } from "@/components/ui/badge"
+import { getUnitSymbol } from "@/lib/stock-types"
 
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
@@ -48,6 +50,8 @@ export type Product = {
   selling: number
   stock: number
   qtyPerBox: number
+  stockType?: 'counted' | 'uncounted' | 'measured'
+  unitOfMeasure?: string
   subRows?: Product[]
 }
 
@@ -308,6 +312,16 @@ const VariantActionCell = ({ row, table }: { row: Row<Product>, table: Table<Pro
               Edit
             </DropdownMenuItem>
           </DrawerTrigger>
+          <DrawerTrigger className="flex w-full">
+            <DropdownMenuItem className="flex w-full"
+              onClick={() => {
+                localStorage.setItem("mode", "Adjust Stock")
+                localStorage.setItem("variantID", String(products.id))
+                localStorage.setItem("stocks", String(products.stock))
+              }}>
+              Adjust Stock
+            </DropdownMenuItem>
+          </DrawerTrigger>
           <DisableItem row={row} table={table} recordType="variant" />
           <DrawerTrigger className="flex w-full">
             <DropdownMenuItem className="flex w-full" variant="destructive"
@@ -486,11 +500,63 @@ export const columns: ColumnDef<Product>[] = [
     },
     cell: ({ row }) => {
       const subRows = row.original.subRows;
+      const stockType = row.original.stockType || 'counted';
+      const unitOfMeasure = row.original.unitOfMeasure || 'pcs';
+
       if (row.depth === 0 && subRows && subRows.length > 0) {
         const totalStock = subRows.reduce((acc, r) => acc + Number(r.stock), 0);
+        // For parent rows, show aggregate with badge if special stock type
+        if (stockType === 'uncounted') {
+          return (
+            <div className="flex items-center justify-end gap-1">
+              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] px-1.5">
+                Needs Count
+              </Badge>
+            </div>
+          );
+        }
+        if (stockType === 'measured') {
+          return (
+            <div className="flex items-center justify-end gap-1">
+              <span>{totalStock.toFixed(2)}</span>
+              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] px-1.5">
+                {getUnitSymbol(unitOfMeasure)}
+              </Badge>
+            </div>
+          );
+        }
         return <div className="text-right">{totalStock}</div>
       }
-      return (<div className="text-right">{row.getValue("stock")}</div>)
+
+      // Variant row display
+      const stock = Number(row.getValue("stock") || 0);
+      if (stockType === 'uncounted') {
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] px-1.5">
+              Needs Count
+            </Badge>
+          </div>
+        );
+      }
+      if (stockType === 'measured') {
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <span className={stock <= 0 ? 'text-red-500' : stock <= 5 ? 'text-orange-500' : ''}>
+              {stock.toFixed(2)}
+            </span>
+            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] px-1.5">
+              {getUnitSymbol(unitOfMeasure)}
+            </Badge>
+          </div>
+        );
+      }
+
+      return (
+        <div className={`text-right ${stock <= 0 ? 'text-red-500' : stock <= 5 ? 'text-orange-500' : ''}`}>
+          {stock}
+        </div>
+      );
     }
   },
   {

@@ -22,6 +22,8 @@ export type Product = {
   purchases: number
   sales: number
   income: number
+  removed: number
+  losses: number
   subRows?: Product[]
 }
 
@@ -238,6 +240,43 @@ export const columns: ColumnDef<Product>[] = [
         return <div>{formatted(totalIncome)}</div>
       }
       return (<div>{formatted(row.getValue("income"))}</div>)
+    }
+  },
+  {
+    accessorKey: "removed",
+    header: ({ column }) => {
+      return button({
+        title: 'Removed', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
+    },
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      if (row.depth === 0 && subRows && subRows.length > 0) {
+        const totalRemoved = subRows.reduce((acc, r) => acc + Number(r.removed || 0), 0);
+        return <div>{totalRemoved}</div>
+      }
+      return (<div>{row.getValue("removed") || 0}</div>)
+    }
+  },
+  {
+    accessorKey: "losses",
+    header: ({ column }) => {
+      return button({
+        title: 'Losses', onClick: () => {
+          column.toggleSorting(column.getIsSorted() === "asc")
+        }
+      })
+    },
+    cell: ({ row }) => {
+      const subRows = row.original.subRows;
+      if (row.depth === 0 && subRows && subRows.length > 0) {
+        const totalLosses = subRows.reduce((acc, r) => acc + Number(r.losses || 0), 0);
+        return <div className="text-red-600">{formatted(totalLosses)}</div>
+      }
+      const losses = Number(row.getValue("losses") || 0);
+      return (<div className={losses > 0 ? "text-red-600" : ""}>{formatted(losses)}</div>)
     }
   },
   {

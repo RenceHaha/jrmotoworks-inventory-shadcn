@@ -54,6 +54,13 @@ interface ActivityRecord {
   // Cart checkout fields
   items?: CartItemRecord[];
   item_count?: number;
+  // Stock adjustment fields
+  adjustment?: number;
+  previous_stock?: number;
+  new_stock?: number;
+  reason?: string;
+  description?: string;
+  adjustment_type?: string;
   // Actor info
   actor_id?: number;
   actor_name?: string;
@@ -82,6 +89,7 @@ const actionConfig: { [key: string]: { icon: React.ElementType; color: string; b
   disable_variant: { icon: Ban, color: 'text-gray-600', bgColor: 'bg-gray-100', borderColor: 'border-gray-300', gradientFrom: 'from-gray-50', gradientTo: 'to-gray-100/50', label: 'Disabled', description: 'A variant was disabled' },
   record_sale: { icon: ShoppingCart, color: 'text-green-600', bgColor: 'bg-green-50', borderColor: 'border-green-200', gradientFrom: 'from-green-50', gradientTo: 'to-green-100/50', label: 'Sale', description: 'A sale was recorded' },
   checkout: { icon: ShoppingCart, color: 'text-green-600', bgColor: 'bg-green-50', borderColor: 'border-green-200', gradientFrom: 'from-green-50', gradientTo: 'to-green-100/50', label: 'Checkout', description: 'A cart checkout was completed' },
+  adjust_stock: { icon: Package, color: 'text-amber-600', bgColor: 'bg-amber-50', borderColor: 'border-amber-200', gradientFrom: 'from-amber-50', gradientTo: 'to-amber-100/50', label: 'Adjusted', description: 'Stock was adjusted to match physical count' },
   default: { icon: Package, color: 'text-gray-600', bgColor: 'bg-gray-100', borderColor: 'border-gray-300', gradientFrom: 'from-gray-50', gradientTo: 'to-gray-100/50', label: 'Activity', description: 'An activity was recorded' },
 };
 
@@ -131,6 +139,14 @@ const getSubtitle = (record: ActivityRecord): string | null => {
         return `${firstItem.qty}x ${firstItem.product} + ${record.items.length - 1} more`;
       }
       return 'Cart checkout completed';
+    case 'adjust_stock':
+      if (record.adjustment !== undefined) {
+        const adj = record.adjustment;
+        return adj > 0
+          ? `+${adj} unit${adj > 1 ? 's' : ''} (${record.previous_stock} → ${record.new_stock})`
+          : `${adj} unit${Math.abs(adj) > 1 ? 's' : ''} (${record.previous_stock} → ${record.new_stock})`;
+      }
+      return 'Stock adjusted';
     default:
       return null;
   }
@@ -252,7 +268,8 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ data }) => {
     record.supplier ||
     record.old_values ||
     record.new_values ||
-    record.items // Cart checkout items
+    record.items || // Cart checkout items
+    record.adjustment !== undefined // Stock adjustment
   );
 
   return (
@@ -376,7 +393,21 @@ const ActivityLog: React.FC<ActivityLogProps> = ({ data }) => {
                 <DetailItem icon={DollarSign} label="Total Amount" value={formatCurrency(record.total_amount)} className="text-green-600 font-bold" />
               )}
 
-
+              {/* Stock Adjustment fields */}
+              {record?.adjustment !== undefined && (
+                <DetailItem
+                  icon={Boxes}
+                  label="Adjustment"
+                  value={record.adjustment > 0 ? `+${record.adjustment} units` : `${record.adjustment} units`}
+                  className={record.adjustment > 0 ? 'text-emerald-600' : 'text-red-600'}
+                />
+              )}
+              {record?.previous_stock !== undefined && record?.new_stock !== undefined && (
+                <DetailItem icon={ArrowRight} label="Stock Change" value={`${record.previous_stock} → ${record.new_stock}`} />
+              )}
+              {record?.reason && (
+                <DetailItem icon={Tag} label="Reason" value={record.reason} />
+              )}
 
               {/* Performed by */}
               {record?.actor_name && (

@@ -11,6 +11,8 @@ export interface CartItem {
     selling: number
     quantity: number
     stock: number
+    stockType?: 'counted' | 'uncounted' | 'measured'
+    unitOfMeasure?: string
 }
 
 const POSPage = () => {

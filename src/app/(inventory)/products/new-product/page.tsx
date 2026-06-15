@@ -23,9 +23,11 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 import { CustomCombobox } from '@/components/custom/custom-combobox'
-import { CircleCheckBig, SaveOff } from 'lucide-react'
+import { CircleCheckBig, SaveOff, Package, Ruler, HelpCircle } from 'lucide-react'
 import { OtherTermsPop } from '@/components/custom/other-terms-pop'
 import LabelRequired from '@/components/custom/label-star'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { STOCK_TYPE_OPTIONS, UNITS_OF_MEASURE } from '@/lib/stock-types'
 
 const FormSchema = z.object({
   productName: z
@@ -82,6 +84,12 @@ const FormSchema = z.object({
     .coerce
     .number()
     .optional(),
+  stockType: z
+    .string()
+    .optional(),
+  unitOfMeasure: z
+    .string()
+    .optional(),
 })
 
 
@@ -127,6 +135,8 @@ const NewProduct = () => {
       quantityPerBox: 0,
       boxQuantity: 0,
       partialQuantity: 0,
+      stockType: 'counted',
+      unitOfMeasure: 'pcs',
     },
   })
 
@@ -162,6 +172,8 @@ const NewProduct = () => {
         boxQty: Number(formValues.boxQuantity) || 0,
         partialQty: Number(formValues.partialQuantity) || 0,
         otherTerm: JSON.stringify(otherTerms.map(term => term.text)),
+        stockType: formValues.stockType,
+        unitOfMeasure: formValues.unitOfMeasure,
       };
 
       const response = await fetch('/api/products/add-product', {
@@ -320,6 +332,68 @@ const NewProduct = () => {
                       </FormItem>
                     )}
                   />
+                </div>
+                <div className='flex flex-wrap gap-4 mt-4'>
+                  <FormField
+                    control={form.control}
+                    name="stockType"
+                    render={({ field }) => (
+                      <FormItem className='min-w-[150px]'>
+                        <FormLabel className='text-xs flex items-center gap-1'>
+                          Stock Type
+                          <span className='text-muted-foreground' title='Counted: regular items, Uncounted: items to count later, Measured: sold by unit (meters, kg, etc.)'>
+                            <HelpCircle className='h-3 w-3' />
+                          </span>
+                        </FormLabel>
+                        <FormControl>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger className="text-xs">
+                              <SelectValue placeholder="Select stock type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {STOCK_TYPE_OPTIONS.map((option) => (
+                                <SelectItem key={option.value} value={option.value} className="text-xs">
+                                  <div className="flex items-center gap-2">
+                                    {option.value === 'counted' && <Package className="h-3 w-3" />}
+                                    {option.value === 'uncounted' && <HelpCircle className="h-3 w-3" />}
+                                    {option.value === 'measured' && <Ruler className="h-3 w-3" />}
+                                    {option.label}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )}
+                  />
+                  {form.watch('stockType') === 'measured' && (
+                    <FormField
+                      control={form.control}
+                      name="unitOfMeasure"
+                      render={({ field }) => (
+                        <FormItem className='min-w-[150px]'>
+                          <FormLabel className='text-xs'>Unit of Measure<LabelRequired /></FormLabel>
+                          <FormControl>
+                            <Select value={field.value} onValueChange={field.onChange}>
+                              <SelectTrigger className="text-xs">
+                                <SelectValue placeholder="Select unit" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {UNITS_OF_MEASURE.map((unit) => (
+                                  <SelectItem key={unit.value} value={unit.value} className="text-xs">
+                                    {unit.label} ({unit.symbol})
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage className='text-xs font-light' />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </div>
                 <FormField
                   control={form.control}

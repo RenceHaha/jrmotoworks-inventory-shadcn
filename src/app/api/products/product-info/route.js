@@ -14,7 +14,9 @@ export async function POST(req) {
             p.category,
             IFNULL(description, '') as description,
             IFNULL(qty_per_box, '') as quantityPerBox,
-            IFNULL(other_terms, '') as otherTerms
+            IFNULL(other_terms, '') as otherTerms,
+            IFNULL(p.stock_type, 'counted') as stockType,
+            IFNULL(p.unit_of_measure, 'pcs') as unitOfMeasure
         FROM products p
         LEFT JOIN brands b ON p.brand_id = b.id
         WHERE p.id = ?

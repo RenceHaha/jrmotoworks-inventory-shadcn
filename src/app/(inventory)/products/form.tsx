@@ -88,6 +88,13 @@ const FormSchema = z.object({
     .number()
     .min(1, "Minimum quantity is 1")
     .optional(),
+  adjustmentQuantity: z
+    .coerce
+    .number()
+    .optional(),
+  reason: z
+    .string()
+    .optional(),
 })
 
 
@@ -148,6 +155,8 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
       boxQuantity: 0,
       partialQuantity: 0,
       removeQuantity: 0,
+      adjustmentQuantity: 0,
+      reason: '',
     },
   })
   let id: string
@@ -196,6 +205,8 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
 
   useEffect(() => {
     if (product) {
+      const currentStock = localStorage.getItem("stocks") || "0";
+      const currentMode = localStorage.getItem("mode");
       form.reset({
         productName: product.productName,
         model: product.model || '',
@@ -206,6 +217,7 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
         unitPrice: String(product.unitPrice),
         sellingPrice: String(product.sellingPrice),
         quantityPerBox: product.quantityPerBox,
+        adjustmentQuantity: currentMode === "Adjust Stock" ? Number(currentStock) : 0,
       });
     }
   }, [product, form]);
@@ -227,6 +239,9 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
             break;
           case "New Variant":
             apiUrl = "/api/products/new-variant"
+            break;
+          case "Adjust Stock":
+            apiUrl = "/api/products/adjust-stock"
             break;
         }
 
@@ -278,6 +293,19 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
         break;
       case "New Variant":
         message = `A new variant was added to ${productName}`
+        break;
+      case "Adjust Stock":
+        const targetStock = Number(form.getValues()?.adjustmentQuantity) || 0;
+        const currentStock = Number(localStorage.getItem("stocks")) || 0;
+        const diff = targetStock - currentStock;
+        if (diff === 0) {
+          message = `Stock is already at ${targetStock}`;
+        } else if (diff > 0) {
+          message = `Added ${diff} unit(s) to ${productName} (now ${targetStock})`;
+        } else {
+          message = `Removed ${Math.abs(diff)} unit(s) from ${productName} (now ${targetStock})`;
+        }
+        break;
     }
     await apiCall();
     refetch();
@@ -584,7 +612,47 @@ const ProductForm = ({ refetch, onRemoveRequest }: ProductFormProps) => {
                     </FormItem>
                   )} />
               </>
-              : ""}
+              : mode === "Adjust Stock" ?
+                <>
+                  <div className="text-xs text-muted-foreground mb-2">
+                    Enter the <span className="font-medium text-foreground">actual physical count</span>. The system will calculate the difference automatically.
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="adjustmentQuantity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className='text-xs'>Physical Stock Count</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={localStorage.getItem("stocks") || "0"}
+                            type='number'
+                            className='font-light text-xs'
+                            min={0}
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )} />
+                  <FormField
+                    control={form.control}
+                    name="reason"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className='text-xs'>Reason (Optional)</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g., Inventory count correction"
+                            className='font-light text-xs'
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage className='text-xs font-light' />
+                      </FormItem>
+                    )} />
+                </>
+                : ""}
         </div>
         <DrawerFooter className="pt-2">
           {mode === 'Remove Stock' ?

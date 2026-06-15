@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { ShoppingCart, Trash2, Minus, Plus, Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { Badge } from "@/components/ui/badge"
+import { getUnitSymbol } from "@/lib/stock-types"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -264,69 +266,86 @@ export function DataTable({
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {cart.map((item) => (
-                                <div key={item.variantId} className="flex-col items-start py-2 px-4 rounded-lg bg-muted/50">
-                                    <div className="flex items-start gap-3">
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium truncate">{item.productName}</p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {formatted(item.selling)} each
-                                            </p>
+                            {cart.map((item) => {
+                                const isMeasured = item.stockType === 'measured'
+                                const unitSymbol = item.unitOfMeasure ? getUnitSymbol(item.unitOfMeasure) : 'pcs'
+                                const incrementStep = isMeasured ? 0.1 : 1
+
+                                return (
+                                    <div key={item.variantId} className="flex-col items-start py-2 px-4 rounded-lg bg-muted/50">
+                                        <div className="flex items-start gap-3">
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-medium truncate">{item.productName}</p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {formatted(item.selling)}{isMeasured ? ` per ${unitSymbol}` : ' each'}
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-sm font-medium">
+                                                    {formatted(item.selling * item.quantity)}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div className="text-right">
-                                            <p className="text-sm font-medium">
-                                                {formatted(item.selling * item.quantity)}
-                                            </p>
+                                        <div className="flex items-center gap-1 justify-end mt-3">
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                className="h-6 w-6"
+                                                onClick={() => {
+                                                    const newQty = Math.max(0, item.quantity - incrementStep)
+                                                    updateCartQuantity(item.variantId, isMeasured ? Math.round(newQty * 100) / 100 : newQty)
+                                                }}
+                                            >
+                                                <Minus className="h-3 w-3" />
+                                            </Button>
+                                            <Input
+                                                type="number"
+                                                value={isMeasured ? item.quantity.toFixed(2) : item.quantity}
+                                                step={isMeasured ? "0.01" : "1"}
+                                                onChange={(e) => {
+                                                    const val = isMeasured ? parseFloat(e.target.value) : parseInt(e.target.value)
+                                                    if (!isNaN(val) && val >= 0 && val <= item.stock) {
+                                                        updateCartQuantity(item.variantId, val)
+                                                    }
+                                                }}
+                                                className="w-14 h-6 text-xs text-center"
+                                                min={isMeasured ? 0.01 : 1}
+                                                max={item.stock}
+                                            />
+                                            {isMeasured && (
+                                                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] px-1 h-5">
+                                                    {unitSymbol}
+                                                </Badge>
+                                            )}
+                                            <Button
+                                                variant="outline"
+                                                size="icon"
+                                                className="h-6 w-6"
+                                                onClick={() => {
+                                                    if (item.quantity < item.stock) {
+                                                        const newQty = item.quantity + incrementStep
+                                                        updateCartQuantity(item.variantId, isMeasured ? Math.round(newQty * 100) / 100 : newQty)
+                                                    }
+                                                }}
+                                                disabled={item.quantity >= item.stock}
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6 text-destructive hover:text-destructive"
+                                                onClick={() => removeFromCart(item.variantId)}
+                                            >
+                                                <Trash2 className="h-3 w-3" />
+                                            </Button>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-1 justify-end mt-3">
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            className="h-6 w-6"
-                                            onClick={() => updateCartQuantity(item.variantId, item.quantity - 1)}
-                                        >
-                                            <Minus className="h-3 w-3" />
-                                        </Button>
-                                        <Input
-                                            type="number"
-                                            value={item.quantity}
-                                            onChange={(e) => {
-                                                const val = parseInt(e.target.value)
-                                                if (!isNaN(val) && val >= 0 && val <= item.stock) {
-                                                    updateCartQuantity(item.variantId, val)
-                                                }
-                                            }}
-                                            className="w-12 h-6 text-xs text-center"
-                                            min={1}
-                                            max={item.stock}
-                                        />
-                                        <Button
-                                            variant="outline"
-                                            size="icon"
-                                            className="h-6 w-6"
-                                            onClick={() => {
-                                                if (item.quantity < item.stock) {
-                                                    updateCartQuantity(item.variantId, item.quantity + 1)
-                                                }
-                                            }}
-                                            disabled={item.quantity >= item.stock}
-                                        >
-                                            <Plus className="h-3 w-3" />
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-6 w-6 text-destructive hover:text-destructive"
-                                            onClick={() => removeFromCart(item.variantId)}
-                                        >
-                                            <Trash2 className="h-3 w-3" />
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))}
+                                )
+                            })}
                         </div>
                     )}
+
                 </CardContent>
                 {cart.length > 0 && (
                     <>
@@ -369,6 +388,6 @@ export function DataTable({
                     </>
                 )}
             </Card>
-        </div>
+        </div >
     )
 }

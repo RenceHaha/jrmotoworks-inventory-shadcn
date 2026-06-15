@@ -34,7 +34,9 @@ export async function GET() {
       sl_data.sales,
       CASE WHEN pv.qty_per_box IS NOT NULL THEN stl_data.purchases / pv.qty_per_box ELSE stl_data.purchases END as purchases,
       -- income = revenue - cost of goods sold
-      (CASE WHEN pv.qty_per_box IS NOT NULL THEN sl_data.sales - sl_data.cogs / pv.qty_per_box ELSE sl_data.sales - sl_data.cogs END) as income
+      (CASE WHEN pv.qty_per_box IS NOT NULL THEN sl_data.sales - sl_data.cogs / pv.qty_per_box ELSE sl_data.sales - sl_data.cogs END) as income,
+      rl_data.removed,
+      rl_data.losses
     FROM products p
     LEFT JOIN product_variants pv ON p.id = pv.product_id
     LEFT JOIN brands b ON pv.brand_id = b.id
@@ -62,6 +64,17 @@ export async function GET() {
       JOIN product_variants pv ON pv.id = sl.variant_id
       GROUP BY variant_id
     ) stl_data ON pv.id = stl_data.variant_id
+
+    -- Aggregated losses data (from remove_log)
+    LEFT JOIN (
+      SELECT
+        rl.variant_id,
+        SUM(rl.removed_qty) AS removed,
+        SUM(rl.removed_qty * pv.unit_price) AS losses
+      FROM remove_log rl
+      JOIN product_variants pv ON rl.variant_id = pv.id
+      GROUP BY rl.variant_id
+    ) rl_data ON pv.id = rl_data.variant_id
 
     WHERE p.user_id = ?
     `, [inventoryUserId]);
@@ -103,7 +116,9 @@ export async function GET() {
           value: value,
           sales: sales,
           purchases: purchases,
-          income: income
+          income: income,
+          removed: row.removed || 0,
+          losses: row.losses || 0
         });
       }
     });

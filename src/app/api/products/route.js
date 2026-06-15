@@ -21,6 +21,8 @@ export async function GET() {
       p.name AS product,
       p.model,
       p.category,
+      p.stock_type AS stockType,
+      p.unit_of_measure AS unitOfMeasure,
       b.name AS brand,
       p.other_terms,
       pv.qty_per_box AS qtyPerBox,
@@ -75,6 +77,8 @@ export async function GET() {
           product: row.product,
           model: row.model,
           category: row.category,
+          stockType: row.stockType || 'counted',
+          unitOfMeasure: row.unitOfMeasure || 'pcs',
           subRows: [],
         });
       }
@@ -94,7 +98,9 @@ export async function GET() {
           value: row.value || 0,
           sales: row.sales || 0,
           purchases: row.purchases || 0,
-          income: row.income || 0
+          income: row.income || 0,
+          stockType: product.stockType,
+          unitOfMeasure: product.unitOfMeasure,
         });
       }
     });

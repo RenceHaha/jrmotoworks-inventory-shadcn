@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { CartItem } from "./page"
+import { Badge } from "@/components/ui/badge"
+import { getUnitSymbol } from "@/lib/stock-types"
 
 export type POSProduct = {
     id: number
@@ -19,6 +21,8 @@ export type POSProduct = {
     selling: number
     stock: number
     qtyPerBox: number
+    stockType?: 'counted' | 'uncounted' | 'measured'
+    unitOfMeasure?: string
     subRows?: POSProduct[]
 }
 
@@ -51,8 +55,9 @@ const button = ({ title, onClick, className }: {
 
 // Add to Cart action component for variants
 const AddToCartAction = ({ row, table }: { row: Row<POSProduct>, table: Table<POSProduct> }) => {
-    const [qty, setQty] = React.useState<string>("1")
     const product = row.original
+    const isMeasured = product.stockType === 'measured'
+    const [qty, setQty] = React.useState<string>(isMeasured ? "1.00" : "1")
     const { addToCart, cart } = table.options.meta as {
         addToCart: (item: CartItem) => void;
         cart: CartItem[];
@@ -63,16 +68,19 @@ const AddToCartAction = ({ row, table }: { row: Row<POSProduct>, table: Table<PO
     const cartItem = cart.find(i => i.variantId === product.id)
     const cartQty = cartItem?.quantity || 0
     const availableStock = product.stock - cartQty
+    const unitSymbol = product.unitOfMeasure ? getUnitSymbol(product.unitOfMeasure) : 'pcs'
 
     const handleAddToCart = () => {
-        const quantity = parseInt(qty)
+        const quantity = isMeasured ? parseFloat(qty) : parseInt(qty)
         if (isNaN(quantity) || quantity <= 0) {
             toast.error("Please enter a valid quantity")
             return
         }
 
         if (quantity > availableStock) {
-            toast.error(`Only ${availableStock} available (${cartQty} already in cart)`)
+            const availableDisplay = isMeasured ? availableStock.toFixed(2) : availableStock
+            const cartDisplay = isMeasured ? cartQty.toFixed(2) : cartQty
+            toast.error(`Only ${availableDisplay} ${unitSymbol} available (${cartDisplay} already in cart)`)
             return
         }
 
@@ -81,25 +89,34 @@ const AddToCartAction = ({ row, table }: { row: Row<POSProduct>, table: Table<PO
             productName: product.product,
             selling: product.selling,
             quantity: quantity,
-            stock: product.stock
+            stock: product.stock,
+            stockType: product.stockType,
+            unitOfMeasure: product.unitOfMeasure
         })
 
-        toast.success(`Added ${quantity}x ${product.product} to cart`)
-        setQty("1")
+        const qtyDisplay = isMeasured ? quantity.toFixed(2) : quantity
+        toast.success(`Added ${qtyDisplay} ${unitSymbol} of ${product.product} to cart`)
+        setQty(isMeasured ? "1.00" : "1")
     }
 
     return (
         <div className="flex items-center gap-2">
             <Input
                 type="number"
-                min="1"
+                min={isMeasured ? "0.01" : "1"}
                 max={availableStock}
+                step={isMeasured ? "0.01" : "1"}
                 placeholder="Qty"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
                 className="w-16 h-8 text-xs"
                 disabled={availableStock <= 0}
             />
+            {isMeasured && (
+                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] px-1.5 h-6">
+                    {unitSymbol}
+                </Badge>
+            )}
             <Button
                 size="sm"
                 className="h-8 text-xs"
@@ -111,7 +128,7 @@ const AddToCartAction = ({ row, table }: { row: Row<POSProduct>, table: Table<PO
             </Button>
             {cartQty > 0 && (
                 <span className="text-xs text-muted-foreground">
-                    ({cartQty} in cart)
+                    ({isMeasured ? cartQty.toFixed(2) : cartQty} in cart)
                 </span>
             )}
         </div>

@@ -28,7 +28,9 @@ export async function POST(req) {
     description,
     boxQty,
     partialQty,
-    otherTerm
+    otherTerm,
+    stockType,
+    unitOfMeasure
   } = body;
 
   if (!productName) {
@@ -74,9 +76,12 @@ export async function POST(req) {
     }
 
     // 2. Insert into products table with user_id
+    // stockType: 'counted' (default), 'uncounted' (needs count), 'measured' (by unit)
     const productData = {
       name: productName,
       category,
+      stock_type: stockType || 'counted',
+      unit_of_measure: unitOfMeasure || 'pcs',
       model: model || null,
       description: description || null,
       other_terms: otherTerm || null,
@@ -147,6 +152,8 @@ export async function POST(req) {
     if (brand) activityRecord.brand = brand;
     if (description) activityRecord.description = description;
     if (otherTerm) activityRecord.other_terms = otherTerm;
+    if (stockType) activityRecord.stock_type = stockType;
+    if (unitOfMeasure) activityRecord.unit_of_measure = unitOfMeasure;
 
     activityRecord.variant_details = {
       variant_id: variantId,
